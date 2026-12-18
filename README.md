@@ -1,6 +1,13 @@
 # CR-MLE
 
-Experiments in correctly rounded maximum likelihood estimation. The primary target is the Gamma shape given an exact positive finite binary32 statistic d. We solve log(a) - digamma(a) = d and round a to binary32, nearest with ties to even. Computing d from observations is a separate problem.
+Experiments in correctly rounded maximum likelihood estimation for binary32 data.
+
+- [Gamma milestone](GAMMA.md) includes the shape function, raw-data scalar and AVX2 fits, and their validation scope.
+- [Beta](BETA.md) fits both shapes directly from raw data with a directed MPFR certificate and a separate Arb reference.
+
+## Gamma shape function
+
+For an exact positive finite binary32 statistic d, the target is the Gamma shape. We solve log(a) - digamma(a) = d and round a to binary32, nearest with ties to even. Computing d from observations is a separate problem.
 
 ## Reproduce the checks
 
