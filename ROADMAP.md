@@ -22,7 +22,10 @@ See [measurements and memory costs](MIXED_BENCH.md) for the first four items.
 - [x] Accelerate binary16 inputs using counts and rigorously bounded log tables. Compare lookup time with SIMD arithmetic.
 - [x] Reuse the binary32 input filters for direct binary16 output certification. Never narrow a rounded binary32 estimate as a shortcut.
 - [x] Add double-double estimates and directed MPFR checks for binary64 output from binary32 and binary16 observations.
-- [ ] Accelerate binary32 log accumulation for binary64 output with rigorous bounds and full precision fallback.
+- [ ] Accelerate binary32 log accumulation for binary64 output. Benchmark the reduction separately from the solver. The [100,000-observation baseline](results/predict64.json) took 206 ms for Gamma and 412 ms for Beta end to end.
+  - [ ] Prototype a scalar range-reduced log with bounded approximation and summation error. Include Beta's log1p(-x) near both endpoints and Gamma's nearly constant samples.
+  - [ ] Feed outward bounds into the existing checks. Recompute from the original observations with MPFR if the bounds are too wide. Compare output words, certification masks, fallback rates and time against the reference.
+- [ ] Reduce binary64 Beta fallback time for adjacent observations. Measure prediction failures separately from accumulation and try a higher-precision Newton correction before the full search. Retain directed corner checks.
 - [ ] Optimize binary64 input accumulation with exact sums and bounded logarithms, including nearly constant and extreme data.
 - [ ] Extend SIMD only after differential tests and a review of the new error budgets.
 - [ ] Mechanize the rounding and separation arguments, then connect them to the concrete implementations.
