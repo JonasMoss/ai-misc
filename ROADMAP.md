@@ -16,12 +16,13 @@ All nine pairs above now have a direct-rounding Arb reference and a native MPFR 
 
 ## Optimization work, easiest first
 
-See [measurements and memory costs](MIXED_BENCH.md) for the first three items.
+See [measurements and memory costs](MIXED_BENCH.md) for the first four items.
 
 - [x] Benchmark the mixed native path across input and output widths. Include rare precision escalation and memory use.
 - [x] Accelerate binary16 inputs using counts and rigorously bounded log tables. Compare lookup time with SIMD arithmetic.
 - [x] Reuse the binary32 input filters for direct binary16 output certification. Never narrow a rounded binary32 estimate as a shortcut.
-- [ ] Add double-double estimates and directed error bounds for binary64 output, starting with binary32 observations.
+- [x] Add double-double estimates and directed MPFR checks for binary64 output from binary32 and binary16 observations.
+- [ ] Accelerate binary32 log accumulation for binary64 output with rigorous bounds and full precision fallback.
 - [ ] Optimize binary64 input accumulation with exact sums and bounded logarithms, including nearly constant and extreme data.
 - [ ] Extend SIMD only after differential tests and a review of the new error budgets.
 - [ ] Mechanize the rounding and separation arguments, then connect them to the concrete implementations.

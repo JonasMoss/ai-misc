@@ -13,12 +13,13 @@ def sample(model,src,n,kind):
     if kind=='unique': return b''.join(struct.pack('<H',k) for k in rng.sample(range(1,0x3c00),n))
     if kind=='adjacent':
         return b''.join(((f.bias-1<<f.fraction)+j%2).to_bytes(src//8,'little') for j in range(n))
-    if kind=='repeat': return struct.pack('<eeee',.125,.25,.5,.75)*(n//4)
+    if kind=='repeat': return (struct.pack('<'+4*f.code,.125,.25,.5,.75)*((n+3)//4))[:n*(src//8)]
     if kind=='tiny': return b''.join(k.to_bytes(src//8,'little') for k in (1,2))
     gen=(lambda:rng.gammavariate(2.5,1.25)) if model==1 else (lambda:rng.betavariate(2,5))
     return b''.join(struct.pack('<'+f.code,gen()) for _ in range(n))
 
 def measure(fn,model,src,dst,n,kind,raw):
+    if len(raw)!=n*(src//8): raise ValueError("packed length")
     r=Result()
     args=(model,raw,n,src,dst,c.byref(r))
     def call():

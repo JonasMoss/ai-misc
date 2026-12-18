@@ -65,6 +65,13 @@ static int compare(search *s,uint64_t k,int mid) {
     return mpfr_sgn(w->v)<0 ? -sign:0;
 }
 
+#if !defined(CR_TEST_MIXED_TIE) && !defined(CR_MIXED_REFERENCE)
+#include "predict64.h"
+#define TRY64(expr) (s->output.bytes==8 && s->input.bytes<=4 && s->p==160 && (expr))
+#else
+#define TRY64(expr) 0
+#endif
+
 static int locate(search *s,cr_mixed_result *r) {
     uint64_t l=0,h=s->output.inf;
     while(l<h) {
@@ -127,7 +134,9 @@ static int gamma_attempt(search *s,cr_mixed_result *r,const half_stats *stats) {
     mpfr_sub(z.hi,z.w,z.lo,U);
     mpfr_set(z.lo,z.v,R);
     int ok=1;
-    for(s->index=0;s->index<3 && ok;s->index++) ok=locate(s,r);
+    if(!TRY64(predict_gamma(s,r))) {
+        for(s->index=0;s->index<3 && ok;s->index++) ok=locate(s,r);
+    }
     mpfr_clears(z.sum,z.n,z.lo,z.hi,z.x,z.b,z.t,z.v,z.w,(mpfr_ptr)0);
     s->gamma=NULL;
     return ok;
@@ -157,7 +166,9 @@ static int beta_attempt(search *s,cr_mixed_result *r,const half_stats *stats) {
         mpfr_div(w.hi[j],w.hi[j],w.N,U);
     }
     int ok=1;
-    for(s->index=0;s->index<2 && ok;s->index++) ok=locate(s,r);
+    if(!TRY64(predict_beta(s,r,stats))) {
+        for(s->index=0;s->index<2 && ok;s->index++) ok=locate(s,r);
+    }
     mpfr_clears(BETA_VARIABLES);
     s->beta=NULL;
     return ok;

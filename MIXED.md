@@ -2,7 +2,7 @@
 
 [Roadmap](ROADMAP.md) · [Native API](include/cr_mixed.h) · [Implementation](src/mixed.c) · [Arb reference](reference/strict.py)
 
-Input and output can independently be 16, 32 or 64. Every pair uses the same native MPFR engine. The 16 to 16, 16 to 32 and 32 to 16 paths first try a binary64 filter. A precision of 53 means this filter certified all coordinates. See [mixed benchmarks and bounds](MIXED_BENCH.md). The existing specialized binary32 scalar and AVX2 libraries are unchanged at the API level.
+Input and output can independently be 16, 32 or 64. Every pair uses the same native MPFR engine. The 16 to 16, 16 to 32 and 32 to 16 paths first try a binary64 filter. A precision of 53 means this filter certified all coordinates. For binary64 outputs from 16- or 32-bit inputs, a double-double prediction is checked at 160 bits before falling back to the full search. See [mixed benchmarks and bounds](MIXED_BENCH.md). The existing specialized binary32 scalar and AVX2 libraries are unchanged at the API level.
 
 ## Try it
 
