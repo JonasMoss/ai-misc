@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+vendor/
+reference/checkpoints/
+reference/workers.txt
+reference/status.json
+reference/scan-*.jsonl
+!reference/scan-3f800000-3f900000.jsonl
+Result.lean
+*.log
