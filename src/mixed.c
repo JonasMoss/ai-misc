@@ -49,6 +49,8 @@ typedef struct {
     beta_work *beta;
 } search;
 
+#include "half_stats.h"
+
 static int compare(search *s,uint64_t k,int mid) {
     if(s->beta) {
         decode(s->beta->a,k,s->output,mid);
@@ -96,7 +98,7 @@ static void add_log(mpfr_ptr lo,mpfr_ptr hi,mpfr_ptr t,mpfr_srcptr x,int complem
     mpfr_add(hi,hi,t,U);
 }
 
-static int gamma_attempt(search *s,cr_mixed_result *r) {
+static int gamma_attempt(search *s,cr_mixed_result *r,const half_stats *stats) {
     gamma_work z;
     s->gamma=&z;
     /* The largest positive binary64 sum in units of 2^-1074 fits 2162 bits. */
@@ -106,7 +108,11 @@ static int gamma_attempt(search *s,cr_mixed_result *r) {
     mpfr_set_zero(z.sum,1);
     mpfr_set_zero(z.lo,1);
     mpfr_set_zero(z.hi,1);
-    for(size_t i=0;i<s->n;i++) {
+    if(stats) {
+        wide_set(z.sum,stats->sum);
+        mpfr_div_2ui(z.sum,z.sum,24,R);
+        enclose_logs(z.lo,z.hi,z.t,z.n,stats->L);
+    } else for(size_t i=0;i<s->n;i++) {
         decode(z.x,read_word(s->data,i,s->input),s->input,0);
         mpfr_add(z.sum,z.sum,z.x,R);
         add_log(z.lo,z.hi,z.t,z.x,0);
@@ -127,7 +133,7 @@ static int gamma_attempt(search *s,cr_mixed_result *r) {
     return ok;
 }
 
-static int beta_attempt(search *s,cr_mixed_result *r) {
+static int beta_attempt(search *s,cr_mixed_result *r,const half_stats *stats) {
     beta_work w;
     s->beta=&w;
     mpfr_inits2(s->p,BETA_VARIABLES);
@@ -136,7 +142,10 @@ static int beta_attempt(search *s,cr_mixed_result *r) {
         mpfr_set_zero(w.lo[j],1);
         mpfr_set_zero(w.hi[j],1);
     }
-    for(size_t i=0;i<s->n;i++) {
+    if(stats) {
+        enclose_logs(w.lo[0],w.hi[0],w.t,w.N,stats->L);
+        enclose_logs(w.lo[1],w.hi[1],w.t,w.N,stats->M);
+    } else for(size_t i=0;i<s->n;i++) {
         decode(w.x,read_word(s->data,i,s->input),s->input,0);
         add_log(w.lo[0],w.hi[0],w.y,w.x,0);
         /* Never round 1-x to one before taking its log. */
@@ -168,15 +177,26 @@ MIX_API int cr_fit_mixed(unsigned model,const void *data,size_t n,
         different|=k!=first;
     }
     if(!different) return MIX_CONSTANT;
+    half_stats totals={0};
+    const half_stats *stats=NULL;
+#if !defined(CR_TEST_MIXED_TIE) && !defined(CR_MIXED_REFERENCE)
+    if(ib==16) {
+        tally(&totals,s.data,n,model==MIX_BETA);
+        stats=&totals;
+    }
+    if(((ib==16 && ob<=32) || (ib==32 && ob==16)) &&
+       filter_mixed(&s,stats,model==MIX_BETA,out)) return MIX_OK;
+#endif
     const int precision[]={160,384,1024,2304,4608,8192,16384,32768};
     for(unsigned i=0;i<sizeof(precision)/sizeof(*precision);i++) {
         s.p=precision[i];
         s.last=s.p==(model==MIX_GAMMA ? 8192 : 32768);
         cr_mixed_result result={.precision=precision[i]};
-        if(model==MIX_GAMMA ? gamma_attempt(&s,&result):beta_attempt(&s,&result)) {
+        if(model==MIX_GAMMA ? gamma_attempt(&s,&result,stats):beta_attempt(&s,&result,stats)) {
             *out=result;
             return MIX_OK;
         }
+        stats=NULL; /* Refinement needs narrower logs than the table. */
         if(s.last) break;
     }
     return MIX_UNRESOLVED;

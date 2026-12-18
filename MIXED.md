@@ -2,7 +2,7 @@
 
 [Roadmap](ROADMAP.md) · [Native API](include/cr_mixed.h) · [Implementation](src/mixed.c) · [Arb reference](reference/strict.py)
 
-Input and output can independently be 16, 32 or 64. Every pair uses the same native MPFR engine. It prioritizes correctness over speed. The existing specialized binary32 scalar and AVX2 libraries are unchanged at the API level.
+Input and output can independently be 16, 32 or 64. Every pair uses the same native MPFR engine. The 16 to 16, 16 to 32 and 32 to 16 paths first try a binary64 filter. A precision of 53 means this filter certified all coordinates. See [mixed benchmarks and bounds](MIXED_BENCH.md). The existing specialized binary32 scalar and AVX2 libraries are unchanged at the API level.
 
 ## Try it
 
@@ -32,6 +32,7 @@ Tested on Windows x64 with Python 3.13, Zig 0.14.1 and the MPFR headers and libr
     python -m pip install -r requirements.txt
     ./tools/build_mixed.ps1 -MP build/mpdev
     python tools/test_mixed.py
+    python tools/test_half_fast.py
     python reference/test_strict.py
     python reference/test_table16.py
 

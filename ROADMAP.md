@@ -14,11 +14,13 @@ For each stage separate the strict reference, native implementation, fallback gu
 
 All nine pairs above now have a direct-rounding Arb reference and a native MPFR implementation for raw Gamma and Beta observations. See [mixed precision](MIXED.md) for the test scope. The 16-bit supplied-gap Gamma table is complete. The optimized scalar and AVX2 raw paths remain binary32 to binary32.
 
-## Next work, easiest first
+## Optimization work, easiest first
 
-- [ ] Benchmark the mixed native path across input and output widths. Include rare precision escalation and memory use.
-- [ ] Accelerate binary16 inputs using counts and rigorously bounded log tables. Compare lookup time with SIMD arithmetic.
-- [ ] Reuse the binary32 input filters for direct binary16 output certification. Never narrow a rounded binary32 estimate as a shortcut.
+See [measurements and memory costs](MIXED_BENCH.md) for the first three items.
+
+- [x] Benchmark the mixed native path across input and output widths. Include rare precision escalation and memory use.
+- [x] Accelerate binary16 inputs using counts and rigorously bounded log tables. Compare lookup time with SIMD arithmetic.
+- [x] Reuse the binary32 input filters for direct binary16 output certification. Never narrow a rounded binary32 estimate as a shortcut.
 - [ ] Add double-double estimates and directed error bounds for binary64 output, starting with binary32 observations.
 - [ ] Optimize binary64 input accumulation with exact sums and bounded logarithms, including nearly constant and extreme data.
 - [ ] Extend SIMD only after differential tests and a review of the new error budgets.
