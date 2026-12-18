@@ -6,7 +6,7 @@ def inside(l,h,k):
     return (0<l and l<h and (k==0 or arb(boundary(k-1))<l)
             and (k==INF or h<arb(boundary(k))))
 
-def from_sample(words):
+def from_sample(words, *, box=False):
     if not words or any(type(k)!=int or not 0<k<0x3f800000 for k in words):
         raise ValueError('expected encodings in (0,1)')
     if len(set(words))==1:
@@ -34,6 +34,7 @@ def from_sample(words):
                 if (inside(l,h,ka) and inside(r,s,kb)
                         and all(t>0 for t in score(l,r,u,v))
                         and all(t<0 for t in score(h,s,u,v))):
+                    if box: return (ka,kb), ((l,h),(r,s))
                     return ka,kb
             da=((B-C)*x+C*y)/det
             db=(C*x+(A-C)*y)/det

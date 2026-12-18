@@ -71,7 +71,7 @@ static int certify(work *w,cr_beta_result *out) {
     return 0;
 }
 
-static int solve(work *w,const float *data,size_t n,cr_beta_result *out) {
+static void statistics(work *w,const float *data,size_t n) {
     mpfr_set_uj(w->N,n,R);
     mpfr_set_zero(w->a,1);
     mpfr_set_zero(w->b,1);
@@ -96,6 +96,10 @@ static int solve(work *w,const float *data,size_t n,cr_beta_result *out) {
         mpfr_div(w->lo[j],w->lo[j],w->N,D);
         mpfr_div(w->hi[j],w->hi[j],w->N,U);
     }
+}
+
+static int solve(work *w,const float *data,size_t n,cr_beta_result *out) {
+    statistics(w,data,n);
     /* Moment seed: concentration = (sum x - sum x^2)/(n variance). */
     mpfr_sub(w->x,w->a,w->b,R);
     mpfr_sqr(w->y,w->a,R);
@@ -153,7 +157,9 @@ static int solve(work *w,const float *data,size_t n,cr_beta_result *out) {
 }
 
 #define VARIABLES w.a,w.b,w.lo[0],w.lo[1],w.hi[0],w.hi[1],w.x,w.y,w.z,w.t,w.s,w.A,w.B,w.C,w.det,w.f,w.g,w.da,w.db,w.l,w.m,w.h,w.k,w.N,(mpfr_ptr)0
-BETA_API int cr_beta_fit_f32(const float *data,size_t n,cr_beta_result *out) {
+#include "beta_profile.h"
+
+static int fit_impl(const float *data,size_t n,cr_beta_result *out,unsigned *nearest) {
     if(!data || !out || !n) return BETA_INVALID;
     int different=0;
     for(size_t i=0;i<n;i++) {
@@ -161,9 +167,27 @@ BETA_API int cr_beta_fit_f32(const float *data,size_t n,cr_beta_result *out) {
         different|=data[i]!=data[0];
     }
     if(!different) return BETA_CONSTANT;
+    cr_beta_result result;
+    unsigned mask=3;
+    int status=BETA_UNRESOLVED;
+#ifndef CR_TEST_BETA_PROFILE
     work w;
     mpfr_inits2(384,VARIABLES);
-    int status=solve(&w,data,n,out);
+    status=solve(&w,data,n,&result);
     mpfr_clears(VARIABLES);
-    return status;
+#endif
+    if(status!=BETA_OK)
+        status=fallback(data,n,&result,&mask);
+    if(status!=BETA_OK || (!nearest && mask!=3)) return BETA_UNRESOLVED;
+    *out=result;
+    if(nearest) *nearest=mask;
+    return BETA_OK;
+}
+
+BETA_API int cr_beta_fit_f32(const float *data,size_t n,cr_beta_result *out) {
+    return fit_impl(data,n,out,NULL);
+}
+BETA_API int cr_beta_fit_round_f32(const float *data,size_t n,cr_beta_result *out,unsigned *nearest) {
+    if(!nearest) return BETA_INVALID;
+    return fit_impl(data,n,out,nearest);
 }
