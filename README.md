@@ -118,3 +118,4 @@ For [1,4], rate and scale round to 0x3f7529a4 and 0x3f85a880. Computing them fro
 [Raw binary32 Gamma fit](FIT.md) implements separate faithful and nearest-even guarantees for shape, rate and scale with a bounded two-pass MPFR algorithm. Run python tools/fit.py 1 4 after building the native fit library.
 See [single-thread timings and reproducibility notes](BENCH.md) for the optimized binary64 filter and MPFR fallback.
 On AVX2-capable Windows machines use python tools/fit.py --simd 1 2 3 4 to select the vectorized DLL.
+The [Beta benchmark](BENCH.md#beta-fits) covers scalar and AVX2 filters. Try python tools/beta.py --simd 0.125 0.25 0.5 0.75.

@@ -79,16 +79,36 @@ static void statistics(work *w,const float *data,size_t n) {
         mpfr_set_zero(w->lo[j],1);
         mpfr_set_zero(w->hi[j],1);
     }
-    for(size_t i=0;i<n;i++) {
-        mpfr_set_d(w->x,data[i],R);
-        mpfr_add(w->a,w->a,w->x,R);
+    /* Two-valued samples need only two weighted contributions. */
+    float pair[2]={data[0],data[0]};
+    size_t counts[2]={0,0};
+    size_t scan=0;
+    for(;scan<n;scan++) {
+        if(data[scan]==pair[0]) counts[0]++;
+        else {
+            if(counts[1] && data[scan]!=pair[1]) break;
+            pair[1]=data[scan];
+            counts[1]++;
+        }
+    }
+    int grouped=scan==n && counts[1]!=0;
+    for(size_t i=0;i<(grouped?2:n);i++) {
+        mpfr_set_d(w->x,grouped?pair[i]:data[i],R);
         mpfr_sqr(w->y,w->x,R);
+        if(grouped) {
+            mpfr_set_uj(w->z,counts[i],R);
+            mpfr_mul(w->y,w->y,w->z,R);
+            mpfr_mul(w->t,w->x,w->z,R);
+        }
+        mpfr_add(w->a,w->a,grouped?w->t:w->x,R);
         mpfr_add(w->b,w->b,w->y,R);
         for(int j=0;j<2;j++) {
             if(j) mpfr_ui_sub(w->x,1,w->x,R); /* exact at 384 bits */
             int inexact=mpfr_log(w->y,w->x,D);
-            mpfr_add(w->lo[j],w->lo[j],w->y,D);
+            if(grouped) mpfr_mul(w->t,w->y,w->z,D);
+            mpfr_add(w->lo[j],w->lo[j],grouped?w->t:w->y,D);
             if(inexact) mpfr_nextabove(w->y);
+            if(grouped) mpfr_mul(w->y,w->y,w->z,U);
             mpfr_add(w->hi[j],w->hi[j],w->y,U);
         }
     }
@@ -159,16 +179,29 @@ static int solve(work *w,const float *data,size_t n,cr_beta_result *out) {
 #define VARIABLES w.a,w.b,w.lo[0],w.lo[1],w.hi[0],w.hi[1],w.x,w.y,w.z,w.t,w.s,w.A,w.B,w.C,w.det,w.f,w.g,w.da,w.db,w.l,w.m,w.h,w.k,w.N,(mpfr_ptr)0
 #include "beta_profile.h"
 
+#if !defined(CR_TEST_BETA_PROFILE) && !defined(CR_BETA_MPFR_ONLY)
+#include "fast_beta.h"
+#endif
+
 static int fit_impl(const float *data,size_t n,cr_beta_result *out,unsigned *nearest) {
     if(!data || !out || !n) return BETA_INVALID;
-    int different=0;
+    uint32_t different=0,invalid=0;
     for(size_t i=0;i<n;i++) {
-        if(!(data[i]>0 && data[i]<1)) return BETA_INVALID;
-        different|=data[i]!=data[0];
+        uint32_t k=(word){.f=data[i]}.k;
+        invalid|=(k-1u)>=0x3f7fffffu;
+        different|=k^(word){.f=data[0]}.k;
     }
+    if(invalid) return BETA_INVALID;
     if(!different) return BETA_CONSTANT;
     cr_beta_result result;
     unsigned mask=3;
+#if !defined(CR_TEST_BETA_PROFILE) && !defined(CR_BETA_MPFR_ONLY)
+    if(beta_fast(data,n,&result)) {
+        *out=result;
+        if(nearest) *nearest=mask;
+        return BETA_OK;
+    }
+#endif
     int status=BETA_UNRESOLVED;
 #ifndef CR_TEST_BETA_PROFILE
     work w;

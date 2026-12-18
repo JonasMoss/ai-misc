@@ -28,11 +28,17 @@ With Python 3.13 and Zig 0.14.1:
     python -m pip install --target build/mpdev gmpy2==2.3.2
     python -m pip install -r requirements.txt
     ./tools/build_beta.ps1 -MP build/mpdev
+    python tools/beta.py --simd 0.125 0.25 0.5 0.75
+    python tools/test_beta_fast.py
     python tools/test_beta_c.py
     python tools/test_beta_profile.py
     python reference/test_beta.py
 
 The builder creates build/beta.dll and copies its dependencies. The DLL requires MPFR with its normal exponent range and standard IEEE formats with subnormals preserved. Do not use fast math.
+
+## Fast fits
+
+The default beta.dll uses a binary64 filter before the MPFR solve. Use fit_rounded(xs, simd=True) or --simd on an AVX2 machine for beta_avx2.dll. Both export the same C interfaces. The Python wrapper checks AVX2 availability on Windows. Native callers must verify support before loading the vector build. [Timings and reproduction](BENCH.md#beta-fits).
 
 ## Rounding argument
 
@@ -86,4 +92,14 @@ This is a conservative hand bound for stable binary32 data with at most 2^64-1 o
 
 ## Fallback tests
 
-The test-only beta_profile DLL skips Newton. All 78 raw fixtures agreed with Arb through this route as well. The beta_tie build suppresses selected midpoint decisions after checking the enclosing neighbors. Of 12 fixtures, seven produced two faithful-only results, three produced mixed masks and two kept both nearest flags. Each clear bit was checked against the full independent Arb rectangle. A separate 4096-bit test uses one real sample and constructs symmetric score intervals with an exact root halfway between 1 and its successor. This is synthetic sufficient-statistic data, not evidence that such a tie occurs in a raw binary32 dataset. Only beta.dll is intended for ordinary use.
+The test-only beta_profile DLL skips Newton. All 78 raw fixtures agreed with Arb through this route as well. The beta_tie build suppresses selected midpoint decisions after checking the enclosing neighbors. Of 12 fixtures, seven produced two faithful-only results, three produced mixed masks and two kept both nearest flags. Each clear bit was checked against the full independent Arb rectangle. A separate 4096-bit test uses one real sample and constructs symmetric score intervals with an exact root halfway between 1 and its successor. This is synthetic sufficient-statistic data, not evidence that such a tie occurs in a raw binary32 dataset. Use beta.dll or beta_avx2.dll for ordinary fits. The other builds are for testing.
+
+## Binary64 score filter
+
+The [fast path](src/fast_beta.h) uses the same rectangle argument as MPFR. The first and second sample moments, approximate trigammas and up to 24 Newton iterations are proposal machinery. Only the scores at the two opposite corners and strict containment in binary32 rounding cells decide acceptance. Each corner moves 7/8 of the way to the first rounding boundary along the estimated inverse information matrix applied to the componentwise error scales. A failed check restarts from the original data in MPFR. On samples with just two distinct values MPFR groups observations, weighting the directed log bounds by their exact counts and rounding each product outward.
+
+Manual error budget under round-to-nearest binary64 with gradual underflow, separate multiply and add, no reassociation, and u = 2^-53:
+
+* The scalar and vector reductions use the [Gamma log polynomial and reduction depth](FIT.md). The vector path converts four inputs to doubles before subtracting from one. In either path any rounding of 1-x contributes at most 2u absolute error to its logarithm. The per-log arithmetic allowance is 512u. All exact logs have the same sign. With at most 96 additions along each path plus count conversion and division, each computed mean L differs from its exact value by less than (600 + 120 abs(L))u. The same holds for M.
+* Accepted corner coordinates x and y lie between 2^-13 and 2^31. The digamma calculation shifts arguments below 16 up by 16. At the shifted argument z the expansion for log(z)-psi(z) has truncation error bounded by z^-14/12 and Horner error below 80u/z as in the Gamma kernel. The 16 positive reciprocal terms have sum below 1/x+4, with error below 24u times that sum. Including rounding the shift, log evaluation and subtractions, allow (900+40/x)u for psi(x). The same bound applies to psi(y) and to the computed sum argument. Rounding x+y before digamma adds at most 4u(1+1/(x+y)) by the trigamma series bound.
+* Combining the two digammas, L, and final subtraction and addition gives an error below 4096u times (1+1/x+abs(L)) in F. The filter requires a strict margin of 8192u times this scale to include slack for evaluating the bound. H uses y and M. The fast path sets both nearest flags only after passing both sign tests at both corners. The argument is conditional on the stated arithmetic model and has not been formally verified.

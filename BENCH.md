@@ -80,3 +80,23 @@ Use python tools/compare_nr.py --simd after building both fit and classical libr
 | 1,000,000 | 4.01 ms | 3.99 ms | 5.65 ms | 1.93 ms |
 
 The AVX2 results matched Arb on all 800 accuracy samples described above. Run python tools/test_fast.py --simd for 1,001 comparisons to MPFR-only and python tools/test_avx2.py for alignment, vector tails, subnormals and invalid data. Slow-path performance is data dependent.
+
+## Beta fits
+
+Single-thread Windows x64 on the i7-12700. Times include native validation and rounding checks for both shapes plus ctypes dispatch. Inputs were prebuilt. Each row uses one seeded Beta(2,5) array. Medians of seven batches after a warmup, or three when warmup exceeded 80 ms. Binaries were timed separately. All ten fixed samples including the stress tests matched the original output bytes and nearest flags. [Full timings](results/beta-speed.json).
+
+| n | Original MPFR | Scalar filter | AVX2 filter |
+|---:|---:|---:|---:|
+| 2 | 15.07 ms | 2.51 µs | 2.65 µs |
+| 10 | 18.05 ms | 3.17 µs | 2.89 µs |
+| 100 | 20.71 ms | 4.45 µs | 3.84 µs |
+| 1,000 | 26.36 ms | 19.2 µs | 13.3 µs |
+| 10,000 | 144.6 ms | 161 µs | 110 µs |
+| 100,000 | 1.375 s | 1.586 ms | 1.083 ms |
+| 1,000,000 | 14.05 s | 15.73 ms | 11.04 ms |
+
+At n=1,000 alternating 0.5 and the next float took 514 µs with AVX2 versus 12.55 ms originally. Log-uniform inputs between 2^-145 and 2^-1 took 13.8 µs versus 58.9 ms. A single fixture cannot characterize fallback frequency.
+
+Paired fresh samples (scalar called first) produced identical nearest answers on 900 arrays. The AVX2 median at n=10 was 3.50 µs across 500 samples but one call took 17.46 ms, bringing the average to 38.5 µs. At n=1,000 and 10,000 the medians were 13.9 and 109.1 µs across 300 and 100 samples respectively. These measurements include scheduler noise. No fallback count is inferred from elapsed time.
+
+After the [Beta build](BETA.md) run python tools/bench_beta.py beta beta_avx2 beta_mpfr and python tools/test_beta_fast.py. The latter compares both fast paths with MPFR and Arb on 198 samples and runs the fresh-sample latency test. To reproduce the historical baseline build 9d5bab0 separately and copy its beta.dll to build/beta_original.dll before running python tools/bench_beta.py beta_original. The current MPFR-only build groups two-valued samples while that baseline did not.

@@ -1,5 +1,6 @@
 """Apply the native estimator to binary32 observations."""
 import ctypes as c
+import os
 from pathlib import Path
 
 class Result(c.Structure):
@@ -18,23 +19,37 @@ def rounded_api(lib):
 
 rounded=rounded_api(dll)
 
-def fit_rounded(xs):
+def vector_api():
+    if os.name=='nt' and not c.windll.kernel32.IsProcessorFeaturePresent(40):
+        raise RuntimeError('AVX2 unavailable')
+    return rounded_api(c.CDLL(str(Path(__file__).resolve().parents[1]/'build/beta_avx2.dll')))
+
+_vector=None
+def fit_rounded(xs, *, simd=False):
+    global _vector
+    if simd and _vector is None:
+        _vector=vector_api()
+    fn=_vector if simd else rounded
     data=(c.c_float*len(xs))(*xs)
     out=Result()
     mask=c.c_uint()
-    status=rounded(data,len(xs),c.byref(out),c.byref(mask))
+    status=fn(data,len(xs),c.byref(out),c.byref(mask))
     if status==1: raise ValueError('expected binary32 observations strictly between 0 and 1')
     if status==2: raise ValueError('constant sample has no finite Beta MLE')
     if status: raise ArithmeticError('unresolved Beta rounding cells')
     return out.alpha,out.beta,mask.value
 
-def fit(xs):
-    a,b,mask=fit_rounded(xs)
+def fit(xs, *, simd=False):
+    a,b,mask=fit_rounded(xs,simd=simd)
     if mask!=3: raise ArithmeticError('only faithful rounding established')
     return a,b
 
 if __name__=='__main__':
-    import sys
-    a,b,mask=fit_rounded(list(map(float,sys.argv[1:])) or [.125,.25,.5,.75])
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--simd',action='store_true')
+    parser.add_argument('values',nargs='*',type=float)
+    args=parser.parse_args()
+    a,b,mask=fit_rounded(args.values or [.125,.25,.5,.75],simd=args.simd)
     for bit,name,v in [(1,'alpha',a),(2,'beta',b)]:
         print(name,format(v,'.9g'),'nearest' if mask&bit else 'faithful')
