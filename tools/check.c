@@ -7,16 +7,6 @@ CR_API void batch(shape_fn fn, uint32_t first, uint32_t n, uint32_t *out) {
 
 /* Independent residual filter for exact binary32 midpoints.
    Conservative envelope. Recheck everything inside it with Arb. */
-static double residual(double x, double d) {
-    double y=x<16? x+16:x, z=1/y, t=z*z;
-    double g=.5*z+t*(1./12-t*(1./120-t*(1./252-t*(1./240-t*(1./132-t*691/32760)))));
-    if(x<16) {
-        double s=0;
-        for(int j=15;j>=0;--j) s+=1/(x+j);
-        g+=s+(ln_pos(x)-ln_pos(y));
-    }
-    return g-d;
-}
 static int certain(uint32_t k, uint32_t b) {
     double d=(F32){.u=k}.f;
     if (!b || b>0x7f800000) return 0;

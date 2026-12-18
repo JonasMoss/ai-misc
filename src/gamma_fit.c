@@ -12,6 +12,10 @@ enum { INF_BITS=0x7f800000 };
 #define UP MPFR_RNDU
 #define NEAR MPFR_RNDN
 
+#if !defined(CR_TEST_FALLBACK) && !defined(CR_MPFR_ONLY)
+#include "fast_fit.h"
+#endif
+
 typedef struct {
     mpfr_t sum,n,lo,hi,b,x,t,v,w;
 } work;
@@ -71,6 +75,19 @@ static int locate(work *s, unsigned kind, float *out, unsigned *nearest, int las
     return 1;
 }
 
+static void accumulate(work *z,uint32_t key,size_t count) {
+    mpfr_set_d(z->x,(word){.u=key}.f,NEAR);
+    mpfr_set_uj(z->v,count,NEAR);
+    mpfr_mul(z->w,z->v,z->x,NEAR); /* exact: at most 88 bits */
+    mpfr_add(z->sum,z->sum,z->w,NEAR);
+    int inexact=mpfr_log(z->t,z->x,DOWN);
+    mpfr_mul(z->w,z->t,z->v,DOWN);
+    mpfr_add(z->lo,z->lo,z->w,DOWN);
+    if(inexact) mpfr_nextabove(z->t);
+    mpfr_mul(z->w,z->t,z->v,UP);
+    mpfr_add(z->hi,z->hi,z->w,UP);
+}
+
 static int attempt(const float *data,size_t n,cr_gamma_result *r,mpfr_prec_t p) {
     work z;
     mpfr_init2(z.sum,384);
@@ -80,14 +97,22 @@ static int attempt(const float *data,size_t n,cr_gamma_result *r,mpfr_prec_t p) 
     mpfr_set_ui(z.lo,0,NEAR);
     mpfr_set_ui(z.hi,0,NEAR);
     mpfr_set_uj(z.n,n,NEAR);
+    /* Small bounded histogram. Collisions flush a group without losing data. */
+    struct entry { uint32_t key; size_t count; } bins[64];
+    for(unsigned i=0;i<64;i++) bins[i].count=0;
     for(size_t i=0;i<n;i++) {
-        mpfr_set_d(z.x,(double)data[i],NEAR);
-        mpfr_add(z.sum,z.sum,z.x,NEAR);
-        mpfr_log(z.t,z.x,DOWN);
-        mpfr_add(z.lo,z.lo,z.t,DOWN);
-        mpfr_log(z.t,z.x,UP);
-        mpfr_add(z.hi,z.hi,z.t,UP);
+        uint32_t key=(word){.f=data[i]}.u;
+        unsigned slot=(key*2654435761u)>>26;
+        struct entry *e=&bins[slot];
+        if(e->count && e->key!=key) {
+            accumulate(&z,e->key,e->count);
+            e->count=0;
+        }
+        e->key=key;
+        ++e->count;
     }
+    for(unsigned i=0;i<64;i++)
+        if(bins[i].count) accumulate(&z,bins[i].key,bins[i].count);
     mpfr_div(z.lo,z.lo,z.n,DOWN);
     mpfr_div(z.hi,z.hi,z.n,UP);
     mpfr_div(z.x,z.sum,z.n,DOWN);
@@ -115,6 +140,9 @@ FIT_API int cr_gamma_fit_f32(const float *data,size_t n,cr_gamma_result *out) {
     }
     if(!different) return CR_CONSTANT;
     cr_gamma_result r;
+#if !defined(CR_TEST_FALLBACK) && !defined(CR_MPFR_ONLY)
+    if(fast_fit(data,n,&r)) { *out=r; return CR_OK; }
+#endif
     if(!attempt(data,n,&r,128) && !attempt(data,n,&r,768)) return CR_INTERNAL;
     *out=r;
     return CR_OK;
