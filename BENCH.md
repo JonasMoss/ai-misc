@@ -100,3 +100,18 @@ At n=1,000 alternating 0.5 and the next float took 514 µs with AVX2 versus 12.5
 Paired fresh samples (scalar called first) produced identical nearest answers on 900 arrays. The AVX2 median at n=10 was 3.50 µs across 500 samples but one call took 17.46 ms, bringing the average to 38.5 µs. At n=1,000 and 10,000 the medians were 13.9 and 109.1 µs across 300 and 100 samples respectively. These measurements include scheduler noise. No fallback count is inferred from elapsed time.
 
 After the [Beta build](BETA.md) run python tools/bench_beta.py beta beta_avx2 beta_mpfr and python tools/test_beta_fast.py. The latter compares both fast paths with MPFR and Arb on 198 samples and runs the fresh-sample latency test. To reproduce the historical baseline build 9d5bab0 separately and copy its beta.dll to build/beta_original.dll before running python tools/bench_beta.py beta_original. The current MPFR-only build groups two-valued samples while that baseline did not.
+## Native Beta Newton comparison
+
+[Classical implementation](tools/classical_beta.c) uses double-precision moment starts and sums, scalar Windows log, a shifted digamma/trigamma expansion and Newton steps with positivity backtracking. Both relative updates must be at most 1e-12 within 64 iterations. All estimators consume the same raw binary32 arrays. [Measurements](results/beta-nr.json) are medians of nine rotating native batches, single-threaded on the i7-12700. These are fixed seeded Beta(2,5) inputs. The absolute timings vary between runs.
+
+| n | Scalar Newton | Certified scalar | Certified AVX2 |
+| ---: | ---: | ---: | ---: |
+| 2 | 218 ns | 484 ns | 459 ns |
+| 10 | 307 ns | 602 ns | 586 ns |
+| 100 | 962 ns | 1.17 µs | 831 ns |
+| 1,000 | 14.0 µs | 6.65 µs | 6.79 µs |
+| 10,000 | 163 µs | 160 µs | 109 µs |
+| 100,000 | 2.86 ms | 1.57 ms | 1.06 ms |
+| 1,000,000 | 15.48 ms | 15.96 ms | 10.77 ms |
+
+All three matched Arb on 120 separate ordinary Beta samples. On the 78 stress fixtures, Newton returned 41 matching fits and 37 failures. Both certified methods matched all 78. These are implementation comparisons against scalar Newton, not a speed advantage inherent to certification. To rerun after the Beta build, use tools/build_classical_beta.ps1 with the Zig executable path, then python tools/compare_beta.py with python-flint installed.
