@@ -1,6 +1,9 @@
 # CR-MLE
 
-Experiments in correctly rounded maximum likelihood estimation for binary32 data.
+Experiments in correctly rounded maximum likelihood estimation for binary16, binary32 and binary64 data.
+
+- [Precision roadmap](ROADMAP.md) tracks the work from half precision to double.
+- [Mixed-precision fits](MIXED.md) support all nine input/output pairs for Gamma and Beta, including binary32 observations with binary64 results.
 
 - [Gamma milestone](GAMMA.md) includes the shape function, raw-data scalar and AVX2 fits, and their validation scope.
 - [Beta](BETA.md) fits both shapes directly from raw data with per-coordinate rounding flags, a faithful fallback and a separate Arb reference.

@@ -16,35 +16,16 @@ enum { INF_BITS=0x7f800000 };
 #include "fast_fit.h"
 #endif
 
-typedef struct {
-    mpfr_t sum,n,lo,hi,b,x,t,v,w;
-} work;
-
-/* An outward bound for G(q)-d. q is b, b*sum/n, or sum/(b*n).
-   G decreases, so use the opposite direction for q. */
-static void bound(work *s, unsigned kind, mpfr_rnd_t dir) {
-    mpfr_rnd_t rev=dir==UP ? DOWN : UP;
-    if(kind==CR_SHAPE) mpfr_set(s->x,s->b,NEAR);
-    else if(kind==CR_RATE) {
-        mpfr_mul(s->x,s->b,s->sum,rev);
-        mpfr_div(s->x,s->x,s->n,rev);
-    } else {
-        mpfr_mul(s->t,s->b,s->n,dir);
-        mpfr_div(s->x,s->sum,s->t,rev);
-    }
-    mpfr_log(s->v,s->x,dir);
-    mpfr_digamma(s->w,s->x,rev);
-    mpfr_sub(s->v,s->v,s->w,dir);
-    mpfr_sub(s->v,s->v,dir==UP?s->lo:s->hi,dir);
-}
+#include "gamma_bound.h"
+typedef gamma_work work;
 
 /* +1 means the fitted parameter exceeds b. Zero means unresolved. */
 static int compare(work *s, unsigned kind, double b) {
     mpfr_set_d(s->b,b,NEAR);
     int sign=kind==CR_SCALE ? -1 : 1;
-    bound(s,kind,DOWN);
+    gamma_bound(s,kind,DOWN);
     if(mpfr_cmp_ui(s->v,0)>0) return sign;
-    bound(s,kind,UP);
+    gamma_bound(s,kind,UP);
     if(mpfr_cmp_ui(s->v,0)<0) return -sign;
     return 0;
 }

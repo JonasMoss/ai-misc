@@ -9,9 +9,8 @@ _Static_assert(sizeof(size_t)<=8 && sizeof(float)==4 && FLT_RADIX==2 &&
 #define U MPFR_RNDU
 typedef union {float f; uint32_t k;} word;
 enum { INF=0x7f800000 };
-typedef struct {
-    mpfr_t a,b,lo[2],hi[2],x,y,z,t,s,A,B,C,det,f,g,da,db,l,m,h,k,N;
-} work;
+#include "beta_side.h"
+typedef beta_work work;
 
 /* For a fixed corner, bound both scores in the requested direction.
    The data terms are means of log x and log(1-x), hence negative. */
@@ -176,7 +175,7 @@ static int solve(work *w,const float *data,size_t n,cr_beta_result *out) {
     return BETA_UNRESOLVED;
 }
 
-#define VARIABLES w.a,w.b,w.lo[0],w.lo[1],w.hi[0],w.hi[1],w.x,w.y,w.z,w.t,w.s,w.A,w.B,w.C,w.det,w.f,w.g,w.da,w.db,w.l,w.m,w.h,w.k,w.N,(mpfr_ptr)0
+#define VARIABLES BETA_VARIABLES
 #include "beta_profile.h"
 
 #if !defined(CR_TEST_BETA_PROFILE) && !defined(CR_BETA_MPFR_ONLY)
