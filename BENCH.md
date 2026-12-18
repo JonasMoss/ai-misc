@@ -37,3 +37,30 @@ After the [Windows build](FIT.md), run from the repository root:
     python tools/bench_latency.py
 
 The mpfr_only variant includes the new grouped log accumulator. To reproduce the historical baseline build 1f8518d in a separate checkout and copy its fit.dll to build/baseline.dll before running python tools/bench_fit.py baseline. The latency script updates the tracked latency file.
+
+## Paired native C comparison
+
+Run tools/build_classical.ps1 with the Zig path, then python tools/compare_nr.py with the reference dependencies installed. See [C source](tools/classical.c) and [raw results](results/classical.json). Both Newton variants use double work variables and Windows UCRT log. They start at mean squared divided by the population variance, and apply up to 64 profile Newton steps with relative step tolerance 1e-12, halving the current shape if a proposal is nonpositive. Rate and scale are formed before conversion to binary32. The stable variant recomputes the variance and log gap around the mean when the gap is below 0.01 or the variance is nonpositive. Neither Newton variant provides a rounding guarantee.
+
+Median per fit across nine batches on one fixed Gamma sample per size, with rotating order and both loops and fits in C. Python generates samples and times batches. Unlike the earlier benchmark there is no ctypes dispatch per individual fit. All three output bit patterns matched across algorithms for each timing fixture.
+
+| n | Classical NR | Stable NR | Certified |
+|---:|---:|---:|---:|
+| 2 | 215 ns | 209 ns | 383 ns |
+| 10 | 304 ns | 318 ns | 421 ns |
+| 100 | 545 ns | 561 ns | 961 ns |
+| 1,000 | 4.00 µs | 4.06 µs | 6.02 µs |
+| 10,000 | 40.7 µs | 40.8 µs | 59.1 µs |
+| 100,000 | 400 µs | 398 µs | 564 µs |
+| 1,000,000 | 4.00 ms | 4.05 ms | 5.61 ms |
+
+Separate accuracy samples use 200 arrays per group, lengths 2, 5, 10, 32 and 100. Each cell counts failures / completed fits with any parameter differing from the Arb reference. Wide means log-uniform across exponents -120 to 120. Tight means sampled from 2,000 consecutive floats starting at one. Adjacent alternates two neighboring positive normal floats. These stress groups are deliberately oversampled.
+
+| Data | Classical NR | Stable NR | Certified |
+|---|---:|---:|---:|
+| Gamma | 0 / 1 | 0 / 0 | 0 / 0 |
+| Wide | 0 / 0 | 0 / 0 | 0 / 0 |
+| Tight | 0 / 76 | 0 / 0 | 0 / 0 |
+| Adjacent | 125 / 75 | 0 / 10 | 0 / 0 |
+
+Arrays in the JSON use shape, rate, scale order. Distances count representable binary32 steps. All ten stable discrepancies were one step in rate. No timing claim about the stress groups follows from the fixed Gamma timings.
