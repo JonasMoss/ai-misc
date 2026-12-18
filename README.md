@@ -36,6 +36,40 @@ To rerun the parallel scan on Windows, use python reference/scan_all.py. It reus
 
 With Lean 4.37.1 on PATH, run python lean/gamma/test_gamma.py and python lean/cauchy/test_mle.py.
 
-## Next experiment
+## Experimental C implementation
 
-Implement a fast Gamma candidate in C. Compare each returned bit pattern against the reference, recording discrepancies and difficult inputs for regression tests.
+[cr_gamma_shape_f32](src/gamma.c) takes a positive finite binary32 statistic and returns a binary32 shape. Input 1 gives bits 0x3f1d9521. The compiled Windows DLL passed a complete input sweep using midpoint filtering and Arb escalation. The error analysis below is manual. Correct rounding on other builds requires retesting.
+
+### Reproduce on Windows x64
+
+Use Zig 0.14.1 and Python with the dependencies above. In PowerShell from the repository root run
+
+    ./tools/build.ps1
+    python tools/test_c.py
+    python tools/exhaust.py
+
+Pass the compiler path as the first argument to build.ps1 if needed. The build produces build/gamma.dll and a test harness in build/check.dll. The sweep uses eight idle-priority threads on Windows and writes build/report.json. Compare it with [the saved report](results/gamma32-final.json). Use IEEE round-to-nearest, ties to even, gradual underflow, binary64 intermediate operations and no floating-point contraction or fast math. No promises for invalid inputs, exception flags or other rounding modes.
+
+### Algorithm and measurements
+
+The initial reciprocal shape is w=d(1+1/(1+d)). Five approximate Newton steps solve G(1/w)=d using a Bernoulli expansion, recurrence and a reduced logarithm series. The reciprocal tails follow the reference derivation. The [first sweep](results/gamma32-before.json) found five one-step errors, now corrected by input bits and covered by tests. Mismatch rows are input, observed output and reference output bits. The initial harness compiled the candidate inline and used a different screening threshold.
+
+The second sweep called the exported function on 2,139,095,039 inputs. It escalated 15,003 decisions to the reference, with zero mismatches. The 32 closest recorded residuals are tuples of relative absolute score residual, input bits, answer bits and lower neighbor bits of the tested boundary. Residual is not a distance in output ULPs.
+
+Single-thread median elapsed times in ns per call on an i7-12700, seven batches of 262,144 consecutive inputs per starting point, including indirect call and output write:
+
+| First input bits | ns |
+| --- | ---: |
+| 0x10000000 | 3.25 |
+| 0x38000000 | 65.99 |
+| 0x3f800000 | 234.13 |
+| 0x50000000 | 229.68 |
+
+### What the sweep checks
+
+The harness tests both adjacent rounding boundaries of the proposed output. For the reciprocal tails, multiplying a binary32 input by a midpoint takes at most 49 significant bits and is exact in binary64. Overflow uses the midpoint between the largest finite float and 2^128. Elsewhere the harness tests the sign of G(x)-d at each midpoint x. The following conservative error budget explains the filter and is not machine checked.
+
+- For y ≥ 16 the Bernoulli series through y^-12 has truncation error below y^-14/12 by the [Binet argument](lean/gamma/README.md). This is less than 2^-55/y. The Horner evaluation is dominated by 1/(2y). With unit roundoff u=2^-53, expanding the polynomial gives fewer than 64 rounding factors along each term including repeated powers of the reciprocal. The sum of absolute terms is below 1/y. Allow 80u/y including truncation.
+- For x < 16 shift to y=x+16. The input x is an exact midpoint. The shift and denominators x+j may round. The 16 positive reciprocals sum to at most 1/x+4. Allow 24u times this bound for denominator rounding, division and summation. Rounding y changes exact G(y) by less than 2u/y since the trigamma series gives 0 < -G'(y) ≤ 1/y².
+- The logarithm reduction is exact apart from arithmetic after extracting the exponent. The reduced argument is in [0.75,1.5), so |z| ≤ 1/5. The omitted tail after degree 23 is below 2(1/5)^25/(25(1-1/25)). Subtraction from 1 is exact. Each term of the expanded Horner evaluation has fewer than 128 rounding factors including the division forming z and rounded coefficients. The absolute series sums to less than 0.41. For exponents of magnitude at most 61, including multiplication by rounded log 2 and final addition, allow 256u absolute error per log.
+- Combining the terms and final additions fits inside the screening allowance 2048u times (d + 1/x + indicator(x<16)). This includes slack for rounding the allowance itself. If either sign is too close to call, use Arb. The C filter shares logarithm code with the solver. The result is conditional on this error budget and the floating-point environment, not an independent Arb evaluation of every input.

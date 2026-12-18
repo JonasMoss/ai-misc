@@ -9,3 +9,4 @@ reference/scan-*.jsonl
 !reference/scan-3f800000-3f900000.jsonl
 Result.lean
 *.log
+build/
