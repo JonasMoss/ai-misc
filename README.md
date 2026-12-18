@@ -73,3 +73,35 @@ The harness tests both adjacent rounding boundaries of the proposed output. For 
 - For x < 16 shift to y=x+16. The input x is an exact midpoint. The shift and denominators x+j may round. The 16 positive reciprocals sum to at most 1/x+4. Allow 24u times this bound for denominator rounding, division and summation. Rounding y changes exact G(y) by less than 2u/y since the trigamma series gives 0 < -G'(y) ≤ 1/y².
 - The logarithm reduction is exact apart from arithmetic after extracting the exponent. The reduced argument is in [0.75,1.5), so |z| ≤ 1/5. The omitted tail after degree 23 is below 2(1/5)^25/(25(1-1/25)). Subtraction from 1 is exact. Each term of the expanded Horner evaluation has fewer than 128 rounding factors including the division forming z and rounded coefficients. The absolute series sums to less than 0.41. For exponents of magnitude at most 61, including multiplication by rounded log 2 and final addition, allow 256u absolute error per log.
 - Combining the terms and final additions fits inside the screening allowance 2048u times (d + 1/x + indicator(x<16)). This includes slack for rounding the allowance itself. If either sign is too close to call, use Arb. The C filter shares logarithm code with the solver. The result is conditional on this error budget and the floating-point environment, not an independent Arb evaluation of every input.
+
+## From observations to Gamma shape, rate and scale
+
+Run these from the repository root with python-flint installed.
+
+    python reference/gamma_fit.py 0x3f800000 0x40800000
+    python reference/test_fit.py
+
+The example is the sample [1, 4]. The CLI accepts hexadecimal binary32 encodings to avoid an implicit decimal conversion. Each row gives the name, exact output bits, decimal display and largest working precision requested for that search. Mean comparisons use exact fractions.
+
+The Python module [gamma_fit](reference/gamma_fit.py) provides two distinct contracts. Both return dictionaries mapping names to (binary32 bits, working precision).
+
+* from_summary(mean_bits, gap_bits) treats both positive finite statistics as exact and returns shape, rate and scale.
+* from_sample(words) treats observations as exact positive finite binary32 values. It also reports rounded mean and gap, for display only. Empty and constant samples are rejected. A constant sample has no finite MLE.
+
+Let m be the exact arithmetic mean, and d = log(m) - mean(log x). The usual sufficient statistics at fixed n are sum(x) and sum(log x). We keep an exact rational sum of the dyadic observations. For each distinct x use the exact ratio r=x/m and t=r-1. Since mean(t)=0,
+
+    d = mean(t - log(1+t)).
+
+Each contribution is nonnegative. For r near one, Arb evaluates log1p(t). For small r we evaluate log(r) directly to avoid losing r in 1+t. Interval precision increases on inconclusive signs. Repeated values are grouped and each precision's gap is cached. This reference uses memory proportional to the number of distinct observations.
+
+Write a for the exact solution of G(a)=d. At a positive rounding boundary b the following expressions are positive exactly when the target exceeds b.
+
+| Target | Sign test |
+| --- | --- |
+| Shape a | G(b) - d |
+| Rate a/m | G(b m) - d |
+| Scale m/a | d - G(m/b) |
+
+These tests follow from strict decrease of G. Midpoints and threshold products or quotients are formed as exact fractions before conversion to Arb. Binary search includes the zero/subnormal and finite/overflow boundaries. Exact mean ties use even parity. Unresolved interval comparisons raise ArithmeticError at the 2048-bit limit, including possible exact ties. The input space has not been exhaustively tested. This is an interval reference, separate from the C shape-only routine.
+
+For [1,4], rate and scale round to 0x3f7529a4 and 0x3f85a880. Computing them from binary32 shape instead gives 0x3f7529a5 and 0x3f85a87f. For [1,2], rounding d before inversion changes shape from 0x410a74b3 to 0x410a74b4. The tests cross-check with the identity d = log(m^n/product(x))/n and 640-bit Arb evaluations.
