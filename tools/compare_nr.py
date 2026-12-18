@@ -10,11 +10,14 @@ dll=c.CDLL(str(root/'build/classical.dll'))
 batch=dll.repeat_fit
 batch.argtypes=[c.c_void_p,c.POINTER(c.c_float),c.c_size_t,c.POINTER(Result),c.c_size_t]
 functions={'nr':dll.nr_gamma_fit_f32,'stable':dll.stable_gamma_fit_f32,'cert':load()}
+simd='--simd' in sys.argv
+if simd:
+    functions['avx2']=load('fit_avx2')
 params=['shape','rate','scale']
 def call(key,x,n=1):
     r=Result()
     if batch(functions[key],x,len(x),c.byref(r),n): return None
-    if key=='cert' and r.nearest!=7: raise ArithmeticError('faithful only')
+    if key in ('cert','avx2') and r.nearest!=7: raise ArithmeticError('faithful only')
     return [bits(getattr(r,k)) for k in params]
 
 def data(xs): return (c.c_float*len(xs))(*xs)
@@ -29,9 +32,9 @@ for n in [2,10,100,1000,10000,100000,1000000]:
         count=max(1,min(100000,round(.06/(time.perf_counter()-start))))
         assert result is not None
         row[k]=dict(words=result,count=count,ns=[])
-    for i in range(9):
+    for i in range(12 if simd else 9):
         order=list(functions)
-        for k in order[i%3:]+order[:i%3]:
+        for k in order[i%len(order):]+order[:i%len(order)]:
             count=row[k]['count']
             start=time.perf_counter_ns()
             result=call(k,x,count)
@@ -39,7 +42,8 @@ for n in [2,10,100,1000,10000,100000,1000000]:
             assert result==row[k]['words']
     for k in functions: row[k]['median']=statistics.median(row[k]['ns'])
     timings.append(row)
-    print(n,row['nr']['median'],row['stable']['median'],row['cert']['median'],row['nr']['words']==row['cert']['words']==row['stable']['words'],flush=True)
+    print(n,{k:round(row[k]['median'],2) for k in functions},flush=True)
+    if simd: assert row['avx2']['words']==row['cert']['words']
 
 rng=random.Random(672)
 accuracy={}
@@ -71,4 +75,4 @@ for group in ['gamma','wide','tight','adjacent']:
                 t['maximum'][j]=max(t['maximum'][j],abs(a-b))
     accuracy[group]=totals
     print(group,[(k,t['failures'],t['any_wrong'],t['wrong'],t['maximum']) for k,t in totals.items()],flush=True)
-(root/'results/classical.json').write_text(json.dumps(dict(timings=timings,accuracy=accuracy),indent=2))
+(root/'results'/('simd.json' if simd else 'classical.json')).write_text(json.dumps(dict(timings=timings,accuracy=accuracy),indent=2))

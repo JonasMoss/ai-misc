@@ -8,6 +8,9 @@ static inline partial join(partial a,partial b) {
     return (partial){a.sum+b.sum,a.logs+b.logs};
 }
 
+#ifdef CR_AVX2
+#include "avx2_fit.h"
+#else
 /* At most 32 additions per leaf, then at most 64 levels of reduction. */
 static partial reduce(const float *data,size_t n) {
     if(n>32) {
@@ -22,6 +25,8 @@ static partial reduce(const float *data,size_t n) {
     }
     return a;
 }
+
+#endif
 
 /* H(t)=t-log(1+t). Never subtract close logs on a tight cluster.
    Center on the computed mean. The missing H(exact_mean/m-1)

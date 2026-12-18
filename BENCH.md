@@ -64,3 +64,19 @@ Separate accuracy samples use 200 arrays per group, lengths 2, 5, 10, 32 and 100
 | Adjacent | 125 / 75 | 0 / 10 | 0 / 0 |
 
 Arrays in the JSON use shape, rate, scale order. Distances count representable binary32 steps. All ten stable discrepancies were one step in rate. No timing claim about the stress groups follows from the fixed Gamma timings.
+
+## AVX2 vs scalar (same-run comparison)
+
+Use python tools/compare_nr.py --simd after building both fit and classical libraries. Twelve rotating-order native batches per fixture. [Raw results](results/simd.json). All four algorithms returned identical output bits on these fixed timing samples. The two Newton methods here use scalar Windows log. This compares implementations, not an intrinsic advantage of certification.
+
+| n | Classical NR | Stable NR | Scalar certified | AVX2 certified |
+|---:|---:|---:|---:|---:|
+| 2 | 212 ns | 210 ns | 380 ns | 401 ns |
+| 10 | 310 ns | 315 ns | 429 ns | 422 ns |
+| 100 | 541 ns | 552 ns | 958 ns | 620 ns |
+| 1,000 | 3.99 µs | 4.06 µs | 5.97 µs | 2.36 µs |
+| 10,000 | 40.1 µs | 40.1 µs | 57.3 µs | 19.8 µs |
+| 100,000 | 395 µs | 395 µs | 561 µs | 195 µs |
+| 1,000,000 | 4.01 ms | 3.99 ms | 5.65 ms | 1.93 ms |
+
+The AVX2 results matched Arb on all 800 accuracy samples described above. Run python tools/test_fast.py --simd for 1,001 comparisons to MPFR-only and python tools/test_avx2.py for alignment, vector tails, subnormals and invalid data. Slow-path performance is data dependent.

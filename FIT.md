@@ -57,3 +57,11 @@ The following manual error budget assumes binary64 round-to-nearest with gradual
 * On failure the MPFR path recomputes everything from the raw sample. It never uses the fast statistics as exact values. The returned nearest bits have the same meaning for both paths.
 
 These are analytic bounds and differential tests, not a mechanically verified proof of the C code.
+
+## AVX2 option
+
+Build with tools/build_fit.ps1 as above. On this Windows x64 machine, python tools/fit.py --simd 1 2 3 4 selects build/fit_avx2.dll. Python callers can use fit(xs, simd=True). The scalar implementation remains the default. The Windows wrapper checks for OS-enabled AVX2. Native callers must check support before using the separate DLL. The exported function and result mask are identical.
+
+[AVX2 implementation](src/avx2_fit.h) converts four binary32 values exactly to four binary64 lanes. Each lane follows the same ln_pos polynomial and exponent reduction as the scalar implementation, using explicit multiply/add without contraction. The biased exponent plus the high mantissa bit is an integer small enough to encode exactly in the low bits of 2^52. Subtracting 2^52+1023 recovers the signed exponent exactly. Conversion precedes bit extraction so even binary32 subnormals become normal binary64 inputs.
+
+A leaf of up to 96 observations has at most 24 lane additions, two horizontal levels and three scalar leftovers. Recursive splits round the left child size down to a multiple of 16. The larger child is at most n/2+16, so after 58 levels even size_t maximum is below 97. This stays within the scalar budget of 96 addition steps per path. The clustered recalculation, sign checks, directed MPFR escalation and faithful fallback are unchanged. The changed sum order can affect which path is taken.

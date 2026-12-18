@@ -1,7 +1,7 @@
 """Differential tests against the directed MPFR path without the fast filter."""
-import random, ctypes as c
+import random, sys, ctypes as c
 from fit import load,Result
-fast,slow=load('fit'),load('mpfr_only')
+fast,slow=load('fit_avx2' if '--simd' in sys.argv else 'fit'),load('mpfr_only')
 rng=random.Random(159)
 total=0
 def compare(xs):
