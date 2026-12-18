@@ -119,3 +119,4 @@ For [1,4], rate and scale round to 0x3f7529a4 and 0x3f85a880. Computing them fro
 See [single-thread timings and reproducibility notes](BENCH.md) for the optimized binary64 filter and MPFR fallback.
 On AVX2-capable Windows machines use python tools/fit.py --simd 1 2 3 4 to select the vectorized DLL.
 The [Beta benchmark](BENCH.md#beta-fits) covers scalar and AVX2 filters. Try python tools/beta.py --simd 0.125 0.25 0.5 0.75.
+See [exact ties and conditional termination](ROUNDING.md) for the mathematical results and the adaptive nearest-only reference, and [the Beta Newton comparison](BENCH.md#native-beta-newton-comparison) for paired timings.

@@ -11,4 +11,3 @@ if ($LASTEXITCODE) {throw "Import library failed"}
 if ($LASTEXITCODE) {throw "Compilation failed"}
 & $Zig lld-link /dll /noentry /nodefaultlib /out:build/classical_beta.dll build/classical_beta.obj build/runtime.lib
 if ($LASTEXITCODE) {throw "Link failed"}
-
