@@ -105,3 +105,7 @@ Write a for the exact solution of G(a)=d. At a positive rounding boundary b the 
 These tests follow from strict decrease of G. Midpoints and threshold products or quotients are formed as exact fractions before conversion to Arb. Binary search includes the zero/subnormal and finite/overflow boundaries. Exact mean ties use even parity. Unresolved interval comparisons raise ArithmeticError at the 2048-bit limit, including possible exact ties. The input space has not been exhaustively tested. This is an interval reference, separate from the C shape-only routine.
 
 For [1,4], rate and scale round to 0x3f7529a4 and 0x3f85a880. Computing them from binary32 shape instead gives 0x3f7529a5 and 0x3f85a87f. For [1,2], rounding d before inversion changes shape from 0x410a74b3 to 0x410a74b4. The tests cross-check with the identity d = log(m^n/product(x))/n and 640-bit Arb evaluations.
+
+## Native raw-data estimator
+
+[Raw binary32 Gamma fit](FIT.md) implements separate faithful and nearest-even guarantees for shape, rate and scale with a bounded two-pass MPFR algorithm. Run python tools/fit.py 1 4 after building the native fit library.
