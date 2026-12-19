@@ -1,6 +1,10 @@
-# Beta MLE from raw binary32 observations
+# Beta
 
-From the repository root, with the Windows build present:
+Observations in (0,1), shapes alpha and beta. The [claims register](CLAIMS.md) lists what is claimed here: M3 to M5, M10 and M11 for the mathematics, S5 for the supplied-statistic prototype, R2 for the Arb reference and N2 and N3 for the native fits. [ROUNDING.md](ROUNDING.md) covers exact ties.
+
+## Native raw-data fit
+
+After the [build](README.md#build):
 
     python tools/beta.py 0.125 0.25 0.5 0.75
 
@@ -19,22 +23,7 @@ This yields alpha 1.56590664 and beta 2.26856589. Input conversion to binary32 h
 | BETA_CONSTANT | No finite MLE |
 | BETA_UNRESOLVED | Unproved nearest rounding in the strict interface, or defensive failure |
 
-Only success writes either output. Bit 1 (value 1) certifies nearest alpha, bit 2 (value 2) nearest beta. A clear bit guarantees either enclosing float, including the extended endpoints zero and positive infinity. The Python equivalent is fit_rounded(xs), returning (alpha, beta, mask). The original cr_beta_fit_f32 and Python fit(xs) remain strict and reject any result with a clear bit. The [summary prototype](reference/beta32.py) has a separate input contract. Rounding the two statistics before fitting can change the result.
-
-## Reproduce on Windows x64
-
-With Python 3.13 and Zig 0.14.1:
-
-    python -m pip install --target build/mpdev gmpy2==2.3.2
-    python -m pip install -r requirements.txt
-    ./tools/build_beta.ps1 -MP build/mpdev
-    python tools/beta.py --simd 0.125 0.25 0.5 0.75
-    python tools/test_beta_fast.py
-    python tools/test_beta_c.py
-    python tools/test_beta_profile.py
-    python reference/test_beta.py
-
-The builder creates build/beta.dll and copies its dependencies. The DLL requires MPFR with its normal exponent range and standard IEEE formats with subnormals preserved. Do not use fast math.
+Only success writes either output. Bit 1 (value 1) certifies nearest alpha, bit 2 (value 2) nearest beta. A clear bit guarantees either enclosing float, including the extended endpoints zero and positive infinity. The Python equivalent is fit_rounded(xs), returning (alpha, beta, mask). The original cr_beta_fit_f32 and Python fit(xs) remain strict and reject any result with a clear bit. The [supplied-statistic prototype](#supplied-statistic-prototype) has a separate input contract. Rounding the two statistics before fitting can change the result.
 
 ## Fast fits
 
@@ -81,7 +70,7 @@ A binary search on ordered positive float encodings takes at most 31 sign decisi
 
 ## Why the final precision has headroom
 
-This is a conservative hand bound for stable binary32 data with at most 2^64-1 observations, not a formal verification of MPFR, compiler behavior or the solver.
+This is a conservative hand bound under the [common assumptions](CLAIMS.md#kinds-of-evidence), not a formal verification of MPFR, compiler behavior or the solver.
 
 1. Every finite positive query x lies in [2^-150,2^128]. Both sample log means lie in [-104,0]. Since psi'(t) exceeds both 1/t and 1/t² by its series, integration shows K changes sign between 2^-152 and 2^282. The lower comparison uses 1/t², the upper uses 1/t. All trial y lie in this bracket.
 2. To bound the slope away from zero let m=E[X], t=E[X²], V=t-m² for X distributed as Beta(x,y(x)). Both m and 1-m exceed 2^-435, so V=m(1-m)/(1+x+y)>2^-720. The identity x=m(m-t)/V gives a gradient in (m,t) of 1-norm below 2^855 by the quotient rule (use m(m-t)=xV).
@@ -98,8 +87,12 @@ The test-only beta_profile DLL skips Newton. All 78 raw fixtures agreed with Arb
 
 The [fast path](src/fast_beta.h) uses the same rectangle argument as MPFR. The first and second sample moments, approximate trigammas and up to 24 Newton iterations are proposal machinery. Only the scores at the two opposite corners and strict containment in binary32 rounding cells decide acceptance. Each corner moves 7/8 of the way to the first rounding boundary along the estimated inverse information matrix applied to the componentwise error scales. A failed check restarts from the original data in MPFR. On samples with just two distinct values MPFR groups observations, weighting the directed log bounds by their exact counts and rounding each product outward.
 
-Manual error budget under round-to-nearest binary64 with gradual underflow, separate multiply and add, no reassociation, and u = 2^-53:
+Manual error budget under the [common assumptions](CLAIMS.md#kinds-of-evidence), with separate multiply and add and u = 2^-53:
 
-* The scalar and vector reductions use the [Gamma log polynomial and reduction depth](FIT.md). The vector path converts four inputs to doubles before subtracting from one. In either path any rounding of 1-x contributes at most 2u absolute error to its logarithm. The per-log arithmetic allowance is 512u. All exact logs have the same sign. With at most 96 additions along each path plus count conversion and division, each computed mean L differs from its exact value by less than (600 + 120 abs(L))u. The same holds for M.
+* The scalar and vector reductions use the [Gamma log polynomial and reduction depth](GAMMA.md#binary64-first-pass). The vector path converts four inputs to doubles before subtracting from one. In either path any rounding of 1-x contributes at most 2u absolute error to its logarithm. The per-log arithmetic allowance is 512u. All exact logs have the same sign. With at most 96 additions along each path plus count conversion and division, each computed mean L differs from its exact value by less than (600 + 120 abs(L))u. The same holds for M.
 * Accepted corner coordinates x and y lie between 2^-13 and 2^31. The digamma calculation shifts arguments below 16 up by 16. At the shifted argument z the expansion for log(z)-psi(z) has truncation error bounded by z^-14/12 and Horner error below 80u/z as in the Gamma kernel. The 16 positive reciprocal terms have sum below 1/x+4, with error below 24u times that sum. Including rounding the shift, log evaluation and subtractions, allow (900+40/x)u for psi(x). The same bound applies to psi(y) and to the computed sum argument. Rounding x+y before digamma adds at most 4u(1+1/(x+y)) by the trigamma series bound.
 * Combining the two digammas, L, and final subtraction and addition gives an error below 4096u times (1+1/x+abs(L)) in F. The filter requires a strict margin of 8192u times this scale to include slack for evaluating the bound. H uses y and M. The fast path sets both nearest flags only after passing both sign tests at both corners. The argument is conditional on the stated arithmetic model and has not been formally verified.
+
+## Supplied-statistic prototype
+
+[beta32.py](reference/beta32.py) takes exact binary32 values of -mean(log x) and -mean(log(1-x)). The two opposite corners of a box must give strict opposite score signs in both coordinates. Each score increases with the other parameter, so the scores point inward along all faces. Strict concavity gives uniqueness. Both coordinate intervals must fit inside their rounding cells. The prototype may fail to resolve difficult inputs.

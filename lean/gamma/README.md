@@ -8,15 +8,11 @@ Use Python 3.13 and Lean 4.37.1 on PATH.
 
 Choose a fresh filename on each run. Inputs are exact positive decimal numbers or fractions. The model is an unshifted Gamma distribution with shape a and rate b. The terminal prints rounded midpoints and exact rational endpoints. The last five arguments of GammaMLE.check are the shape endpoints, rate endpoints and maximum absolute interval width 10^(-digits). This is numerical uncertainty only.
 
-Python proposes a bracket by decimal bisection. Lean recomputes rational bounds and checks strict inequalities by kernel reduction. For a constant sample Lean checks positivity and equality of the entries. Read the generated theorem to check its inputs. The analytic proof below is on paper. Lean does not formalize the special-function identities or the statistical conclusion.
+Python proposes a bracket by decimal bisection. Lean recomputes rational bounds and checks strict inequalities by kernel reduction. For a constant sample Lean checks positivity and equality of the entries. Read the generated theorem to check its inputs. The analytic proof, here and in [GAMMA.md](../../GAMMA.md#model), is on paper. Lean does not formalize the special-function identities or the statistical conclusion.
 
 ## Why the check works
 
-Write m for the sample mean. Up to additive constants the log likelihood per observation is
-a log b - log Γ(a) + (a-1) mean(log x) - b m.
-For each positive a its unique maximum over b is a/m. Substitution gives the profile derivative
-G(a) - d, where G(a)=log a - ψ(a), ψ is the digamma function and d=mean(log(m/x)).
-G is strictly decreasing since ψ'(a)=sum over integers j≥0 of 1/(a+j)^2 exceeds the corresponding integral 1/a. Thus strict opposite signs at the endpoints prove the unique global maximum lies between them. Multiplication by m checks the rate bounds. For constant observations d=0 and Stirling's formula gives profile log likelihood growing as (log a)/2 plus a bounded term, so no finite MLE exists.
+The profile argument is in [GAMMA.md](../../GAMMA.md#model). Strict opposite signs of G - d at the two shape endpoints therefore bracket the unique maximizer, and multiplication by m checks the rate bounds.
 
 ## Rational bounds used by Check.lean
 

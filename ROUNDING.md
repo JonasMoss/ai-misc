@@ -5,8 +5,10 @@ These are mathematical arguments for [the strict reference](reference/strict.py)
 ## What is conditional?
 
 * A strict rounding-cell certificate is sufficient for nearest rounding without any arithmetic conjecture. This assumes correct enclosures and correct execution.
-* Faithful rounding needs no tie conjecture either. See [Gamma](FIT.md) and [Beta](BETA.md) for the separate hand arguments behind the bounded C fallbacks.
+* Faithful rounding needs no tie conjecture either. See [Gamma](GAMMA.md#why-the-mpfr-fallback-stops) and [Beta](BETA.md#why-the-final-precision-has-headroom) for the separate hand arguments behind the bounded C fallbacks.
 * For an adaptive algorithm that insists on strict signs, an exact tie can prevent termination. The sufficient hypotheses below exclude such ties. Neither supplies a bound on how many bits are needed to resolve a near tie. They do not upgrade a faithful-only flag in a fixed-cap implementation.
+
+Hypotheses G and B are stated below and nowhere else. The [claims register](CLAIMS.md#hypotheses) lists what depends on them.
 
 ## An arithmetic lemma
 
