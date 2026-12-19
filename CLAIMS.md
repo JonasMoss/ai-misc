@@ -65,7 +65,7 @@ A separate track, documented in [SHAPE.md](SHAPE.md). It is the only place where
 
 | ID | Entry point | Scope | Claim | Status | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| S1 | [gamma32.py](verify/reference/gamma32.py) | binary32 d to binary32 shape | Nearest for every positive finite d | 1,224,736,768 tail inputs: Hand. The other 914,358,271: Exhaustive, trusting python-flint 0.9.0 (Arb) | [tail proof](SHAPE.md#reciprocal-tails), [scan](SHAPE.md#scan) |
+| S1 | [gamma32.py](verify/reference/gamma32.py) | binary32 d to binary32 shape | Nearest for every positive finite d | 1,224,736,768 tail inputs: Lean (`shape_small`, `shape_large`, `tail_words`) proves the shape rounds like r = 1/(2d) or 1/d; that the integer code rounds r: by reading. The other 914,358,271: Exhaustive, trusting python-flint 0.9.0 (Arb) | [tail proof](SHAPE.md#reciprocal-tails), [Tails.lean](verify/lean/CrMle/Tails.lean), [scan](SHAPE.md#scan) |
 | S2 | cr_gamma_shape_f32, cr_shape.dll | Same as S1 | Nearest for every positive finite d, on the tested build | Exhaustive: both cell boundaries of every output tested by a binary64 filter, 15,003 decisions escalated to Arb, no mismatch; repeated after the three-library split. Filter error budget: Hand | [SHAPE](SHAPE.md#c-routine), [report](verify/results/gamma32-final.json) |
 | S3 | [shape16.py](verify/reference/shape16.py), [shape16.bin](verify/results/shape16.bin) | binary16 d to binary16 shape | Nearest for all 31,743 positive finite d | Exhaustive, trusting Arb (128 bits, rechecked at 256) | [SHAPE](SHAPE.md#binary16) |
 | S4 | cr_gamma_shape_f16, cr_shape.dll | Same as S3 | Nearest for all 31,743 positive finite d, on the tested build | Exhaustive: every output equals S3 | [SHAPE](SHAPE.md#c-routine-1) |
@@ -102,7 +102,7 @@ Measurements are in [BENCH](BENCH.md). They carry no correctness claims.
 
 ## Not claimed
 
-- No Lean proof of any numerical enclosure (the digamma series and asymptotic error bounds the C oracles use, S1's tails), of the fallback separation budgets, of the tie results (M7 to M12) or of any C code. Lean covers both models and their sign tests (M1 to M5), the rounding layer and the search (M6, M13), and checks rational inequalities for R4. That the C oracles answer correctly is a hand argument about directed MPFR rounding and error budgets, and that the C search matches its Lean transcription is checked by reading.
+- No Lean proof of any numerical enclosure (the digamma series and asymptotic error bounds the C oracles use), of the fallback separation budgets, of the tie results (M7 to M12) or of any C code. Lean covers both models and their sign tests (M1 to M5), the rounding layer and the search (M6, M13), the tail inputs of S1, and checks rational inequalities for R4. That the C oracles answer correctly is a hand argument about directed MPFR rounding and error budgets, and that the C search matches its Lean transcription is checked by reading.
 - Raw-data fits are not claimed to be nearest for every input. A clear flag is possible in principle, and the tie test builds produce them on purpose.
 - No exhaustive test of raw data. Raw arrays have no finite input domain.
 - No claim for builds, compilers or platforms other than the tested Windows x64 builds.

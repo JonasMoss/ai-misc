@@ -15,6 +15,7 @@ The first command downloads Mathlib's prebuilt files (about 7 GB under .lake). T
 | [CrMle/GammaModel.lean](CrMle/GammaModel.lean) | Gamma likelihood, profile, MLE existence and uniqueness, no MLE for constant samples, the shape, rate and scale sign tests and their searches | [M1, M2](../../CLAIMS.md#mathematics) |
 | [CrMle/BetaInt.lean](CrMle/BetaInt.lean) | The Beta integral, Γ(a) Γ(b) = Γ(a+b) B(a, b), and strict midpoint log-convexity of B by Cauchy–Schwarz | Part of M3 |
 | [CrMle/BetaModel.lean](CrMle/BetaModel.lean) | Beta likelihood: strict concavity, existence and uniqueness of the MLE, the rectangle certificate, the coordinate sign tests and their searches | [M3, M4, M5](../../CLAIMS.md#mathematics) |
+| [CrMle/Tails.lean](CrMle/Tails.lean) | The binary32 shape function on its tails: for d ≤ 2^-51 the root rounds like 1/(2d), for d ≥ 2^58 like 1/d, 1,224,736,768 inputs | Part of [S1](../../CLAIMS.md#gamma-shape-function-supplied-statistic) |
 | [gamma](gamma/README.md) | Gamma MLE prototype with a rational arithmetic certificate | R4 |
 
 Read the definitions in Format.lean before the theorems: `val`, `mid`, `IsRNE` and `Faithful` are what the theorems are about. `binary16`, `binary32` and `binary64` are checked against the +∞ encodings in `src/common/ieee.h`.

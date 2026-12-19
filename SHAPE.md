@@ -16,6 +16,8 @@ A binary64 approximation guesses a bin. The two boundaries are exact binary64 mi
 
 ### Reciprocal tails
 
+The argument below is proved in Lean ([Tails.lean](verify/lean/CrMle/Tails.lean)): for every binary32 word d ≤ 2^-51 the root rounds like 1/(2d), and for every d ≥ 2^58 like 1/d. The Lean proof uses weaker bounds than Binet's, 1/(2x) ≤ G(x) ≤ 1/(2x-1) and G(x) ≤ 1/x. They come from the series G(x) = Σ (1/(x+m) - log(1 + 1/(x+m))) and the inequalities 2(y-1)/(y+1) ≤ log y ≤ (y - 1/y)/2 for y ≥ 1. The integer rounding of r in gamma32.py and in the C routine is checked by reading and tests, not in Lean.
+
 Binet's integral gives 1/(2x) < G(x) < 1/(2x)+1/(12x²).
 Also G(x)<1/x by the recurrence and ψ(x+1)>log x (integrate log against the Gamma(x+1,1) density and use strict Jensen on the reciprocal). Therefore the solution is strictly between 1/(2d) and 1/d.
 
@@ -24,7 +26,7 @@ Also G(x)<1/x by the recurrence and ψ(x+1)>log x (integrate log against the Gam
 
 Neither interval can include any rounding boundary. Write r=2^k/M with positive integer M<2^24. Every positive binary32 midpoint including the overflow threshold is B=N·2^j with odd 1<N<2^25. The first midpoint at zero is far below r (r>2^-128). If j>k then B≥3·2^(k+1)>2r. Otherwise B-r=2^j(NM-2^(k-j))/M, and NM is not a power of two because N>1 is odd, so |B-r|≥2^j/M. Hence |B-r|/r≥2^(j-k)=B/(NMr)≥1/(2NM)>2^-50 whenever B≥r/2, since NM<2^49. Boundaries with B<r/2 are farther than r/2. So every boundary is more than 2^-50 r from r, while the solution is closer. The code rounds r using integer division and remainder.
 
-The argument covers 1,224,736,768 inputs analytically. The remaining 914,358,271 were scanned (see the [scan](#scan)). This is a numerical reference relying on Arb and the implementation, not a Lean proof. Tests recheck sampled outputs using the same Arb library at 320 bits.
+The argument covers 1,224,736,768 inputs analytically. The remaining 914,358,271 were scanned (see the [scan](#scan)); that part relies on Arb and the implementation, not on Lean. Tests recheck sampled outputs using the same Arb library at 320 bits.
 
 ### Scan
 

@@ -4,3 +4,4 @@ import CrMle.Digamma
 import CrMle.GammaModel
 import CrMle.BetaInt
 import CrMle.BetaModel
+import CrMle.Tails

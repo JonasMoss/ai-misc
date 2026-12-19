@@ -20,12 +20,12 @@ Finish this section before new features, optimizations or inference work.
 
 ### Lean
 
-[verify/lean](verify/lean/README.md) is a Lake project on Mathlib v4.37.1. The rounding layer, the search and both models with their sign tests are proved (M1 to M6, M13). The R4 prototype still evaluates a rational Bool check by kernel reduction; the implication from a passing check to an enclosure of the MLE and the special-function bounds are hand proofs.
+[verify/lean](verify/lean/README.md) is a Lake project on Mathlib v4.37.1. The rounding layer, the search, both models with their sign tests and the tail inputs of the binary32 shape function are proved (M1 to M6, M13, part of S1). The R4 prototype still evaluates a rational Bool check by kernel reduction; the implication from a passing check to an enclosure of the MLE and the special-function bounds are hand proofs.
 
 - [x] Move to Mathlib. Hypotheses, including Baker's theorems where used, enter as explicit premises of theorems, never as axiom declarations.
 - [ ] Formalize in this order, each step usable on its own:
   1. [x] Rounding layer for IEEE binary formats with ties to even. Strict signs of a strictly monotone residual at both midpoints of a cell imply nearest rounding. Strict signs at the two cell endpoints imply faithful rounding. Include zero, subnormals and the overflow threshold. Done, with the C search transcribed and proved sound against any correct sign oracle.
-  2. The reciprocal tail argument for the binary32 shape function. It is self-contained and covers 1,224,736,768 inputs.
+  2. [x] The reciprocal tail argument for the binary32 shape function. It is self-contained and covers 1,224,736,768 inputs. Done, without Binet's bounds.
   3. [x] Gamma model: profile reduction, strict decrease of log - digamma, the shape, rate and scale sign tests, existence, uniqueness and no MLE for constant samples. Done, connected to the search for every binary format.
   4. [x] Beta model: strict concavity, existence, the inward-score rectangle certificate and the coordinate sign tests. Done, connected to the search for every binary format. The identity S'(x) = -det(I)/B, needed only for the fallback budget, belongs to step 6.
   5. Enclosure lemmas used by the checks: Binet bounds, logarithm series tails and digamma error bounds. Mathlib may lack parts of digamma theory.
