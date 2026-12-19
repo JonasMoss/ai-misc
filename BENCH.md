@@ -15,7 +15,7 @@ Single-thread median elapsed times in ns per call on an i7-12700, seven batches 
 
 ## Raw Gamma fit
 
-Windows x64, Core i7-12700, Zig 0.14.1, one thread, binary32 input arrays prebuilt in Python. Each time includes validation, all three estimates, rounding checks and ctypes dispatch. Array generation and Python conversion are excluded. The [baseline](results/fit-baseline.json) is the original DLL at 1f8518d. The [optimized results](results/fit-optimized.json) include output bytes for comparison. All 14 fixtures match byte for byte including the rounding flags.
+Windows x64, Core i7-12700, Zig 0.14.1, one thread, binary32 input arrays prebuilt in Python. Each time includes validation, all three estimates, rounding checks and ctypes dispatch. Array generation and Python conversion are excluded. The [baseline](verify/results/fit-baseline.json) is the original DLL at 1f8518d. The [optimized results](verify/results/fit-optimized.json) include output bytes for comparison. All 14 fixtures match byte for byte including the rounding flags.
 
 | Gamma observations | Original | Optimized | Ratio |
 |---:|---:|---:|---:|
@@ -33,7 +33,7 @@ At n=10,000, log-uniform data took 58.8 µs and a tight random cluster took 133 
 
 ### Fresh datasets
 
-[Latency run](results/fit-latency.json) times a single call on each independently generated sample. All nearest masks were 7. Slow calls affect the average. Timing alone does not identify which calls used MPFR.
+[Latency run](verify/results/fit-latency.json) times a single call on each independently generated sample. All nearest masks were 7. Slow calls affect the average. Timing alone does not identify which calls used MPFR.
 
 | n | Samples | Median | Mean | p99 | Maximum |
 |---:|---:|---:|---:|---:|---:|
@@ -55,7 +55,7 @@ The mpfr_only variant includes the new grouped log accumulator. To reproduce the
 
 ### Paired native C comparison
 
-Run tools/build_classical.ps1 with the Zig path, then python tools/compare_nr.py with the reference dependencies installed. See [C source](tools/classical.c) and [raw results](results/classical.json). Both Newton variants use double work variables and Windows UCRT log. They start at mean squared divided by the population variance, and apply up to 64 profile Newton steps with relative step tolerance 1e-12, halving the current shape if a proposal is nonpositive. Rate and scale are formed before conversion to binary32. The stable variant recomputes the variance and log gap around the mean when the gap is below 0.01 or the variance is nonpositive. Neither Newton variant provides a rounding guarantee.
+Run tools/build_classical.ps1 with the Zig path, then python tools/compare_nr.py with the reference dependencies installed. See [C source](verify/tests/classical.c) and [raw results](verify/results/classical.json). Both Newton variants use double work variables and Windows UCRT log. They start at mean squared divided by the population variance, and apply up to 64 profile Newton steps with relative step tolerance 1e-12, halving the current shape if a proposal is nonpositive. Rate and scale are formed before conversion to binary32. The stable variant recomputes the variance and log gap around the mean when the gap is below 0.01 or the variance is nonpositive. Neither Newton variant provides a rounding guarantee.
 
 Median per fit across nine batches on one fixed Gamma sample per size, with rotating order and both loops and fits in C. Python generates samples and times batches. Unlike the earlier benchmark there is no ctypes dispatch per individual fit. All three output bit patterns matched across algorithms for each timing fixture.
 
@@ -82,7 +82,7 @@ Arrays in the JSON use shape, rate, scale order. Distances count representable b
 
 ### AVX2 vs scalar (same-run comparison)
 
-Use python tools/compare_nr.py --simd after building both fit and classical libraries. Twelve rotating-order native batches per fixture. [Raw results](results/simd.json). All four algorithms returned identical output bits on these fixed timing samples. The two Newton methods here use scalar Windows log. This compares implementations, not an intrinsic advantage of certification.
+Use python tools/compare_nr.py --simd after building both fit and classical libraries. Twelve rotating-order native batches per fixture. [Raw results](verify/results/simd.json). All four algorithms returned identical output bits on these fixed timing samples. The two Newton methods here use scalar Windows log. This compares implementations, not an intrinsic advantage of certification.
 
 | n | Classical NR | Stable NR | Scalar certified | AVX2 certified |
 |---:|---:|---:|---:|---:|
@@ -98,7 +98,7 @@ The AVX2 results matched Arb on all 800 accuracy samples described above. Run py
 
 ## Beta fits
 
-Single-thread Windows x64 on the i7-12700. Times include native validation and rounding checks for both shapes plus ctypes dispatch. Inputs were prebuilt. Each row uses one seeded Beta(2,5) array. Medians of seven batches after a warmup, or three when warmup exceeded 80 ms. Binaries were timed separately. All ten fixed samples including the stress tests matched the original output bytes and nearest flags. [Full timings](results/beta-speed.json).
+Single-thread Windows x64 on the i7-12700. Times include native validation and rounding checks for both shapes plus ctypes dispatch. Inputs were prebuilt. Each row uses one seeded Beta(2,5) array. Medians of seven batches after a warmup, or three when warmup exceeded 80 ms. Binaries were timed separately. All ten fixed samples including the stress tests matched the original output bytes and nearest flags. [Full timings](verify/results/beta-speed.json).
 
 | n | Original MPFR | Scalar filter | AVX2 filter |
 |---:|---:|---:|---:|
@@ -118,7 +118,7 @@ Run python tools/bench_beta.py beta beta_avx2 beta_mpfr and python tools/test_be
 
 ### Native Beta Newton comparison
 
-[Classical implementation](tools/classical_beta.c) uses double-precision moment starts and sums, scalar Windows log, a shifted digamma/trigamma expansion and Newton steps with positivity backtracking. Both relative updates must be at most 1e-12 within 64 iterations. All estimators consume the same raw binary32 arrays. [Measurements](results/beta-nr.json) are medians of nine rotating native batches, single-threaded on the i7-12700. These are fixed seeded Beta(2,5) inputs. The absolute timings vary between runs.
+[Classical implementation](verify/tests/classical_beta.c) uses double-precision moment starts and sums, scalar Windows log, a shifted digamma/trigamma expansion and Newton steps with positivity backtracking. Both relative updates must be at most 1e-12 within 64 iterations. All estimators consume the same raw binary32 arrays. [Measurements](verify/results/beta-nr.json) are medians of nine rotating native batches, single-threaded on the i7-12700. These are fixed seeded Beta(2,5) inputs. The absolute timings vary between runs.
 
 | n | Scalar Newton | Certified scalar | Certified AVX2 |
 | ---: | ---: | ---: | ---: |
@@ -145,7 +145,7 @@ Single-threaded Windows x64, 100,000 observations generated with a fixed seed an
 | Beta | f32 | 878.65 | 0.398 |
 | Beta | f64 | 1400.98 | 732.50 |
 
-All 34 pairs in the [raw measurements](results/mixed-speed.json) agree on output words and nearest masks. They include every width combination, repeats, distinct inputs and difficult samples. The adjacent binary64 Gamma sample needed 384 bits. Beta on the two smallest positive doubles needed 2304 bits. Fast timings do not predict fallback cost.
+All 34 pairs in the [raw measurements](verify/results/mixed-speed.json) agree on output words and nearest masks. They include every width combination, repeats, distinct inputs and difficult samples. The adjacent binary64 Gamma sample needed 384 bits. Beta on the two smallest positive doubles needed 2304 bits. Fast timings do not predict fallback cost.
 
 A separate back-to-back run compared the full f16 to f32 fit with the specialized AVX2 f32 fit on the same observations widened exactly before timing. Gamma took 192 vs 196 microseconds and Beta took 187 vs 289 microseconds. Both matched on bits and flags. This measures whole fits, including differences in input bandwidth. The small Gamma difference is too close to call.
 
@@ -159,7 +159,7 @@ The reference DLL disables both new shortcuts and serves as a reproducible contr
 
 ### Binary64 output prediction
 
-[Raw timings](results/predict64.json)
+[Raw timings](verify/results/predict64.json)
 
 | Input and sample size | Gamma to f64 (ms) | Beta to f64 (ms) |
 |---|---:|---:|

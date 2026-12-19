@@ -8,11 +8,11 @@ Use Python 3.13 and Lean 4.37.1 on PATH.
 
 Choose a fresh filename on each run. Inputs are exact positive decimal numbers or fractions. The model is an unshifted Gamma distribution with shape a and rate b. The terminal prints rounded midpoints and exact rational endpoints. The last five arguments of GammaMLE.check are the shape endpoints, rate endpoints and maximum absolute interval width 10^(-digits). This is numerical uncertainty only.
 
-Python proposes a bracket by decimal bisection. Lean recomputes rational bounds and checks strict inequalities by kernel reduction. For a constant sample Lean checks positivity and equality of the entries. Read the generated theorem to check its inputs. The analytic proof, here and in [GAMMA.md](../../GAMMA.md#model), is on paper. Lean does not formalize the special-function identities or the statistical conclusion.
+Python proposes a bracket by decimal bisection. Lean recomputes rational bounds and checks strict inequalities by kernel reduction. For a constant sample Lean checks positivity and equality of the entries. Read the generated theorem to check its inputs. The analytic proof, here and in [GAMMA.md](../../../GAMMA.md#model), is on paper. Lean does not formalize the special-function identities or the statistical conclusion.
 
 ## Why the check works
 
-The profile argument is in [GAMMA.md](../../GAMMA.md#model). Strict opposite signs of G - d at the two shape endpoints therefore bracket the unique maximizer, and multiplication by m checks the rate bounds.
+The profile argument is in [GAMMA.md](../../../GAMMA.md#model). Strict opposite signs of G - d at the two shape endpoints therefore bracket the unique maximizer, and multiplication by m checks the rate bounds.
 
 ## Rational bounds used by Check.lean
 

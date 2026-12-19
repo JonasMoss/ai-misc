@@ -13,7 +13,7 @@ Every claim this repository makes is listed here, with its exact scope and the k
 - **Nearest**: round to nearest, ties to even.
 - **Faithful**: one of the two format values that enclose the exact estimate, or the estimate itself if it is representable. Zero and +infinity count as enclosing values.
 
-**Strict versus rounded interface.** A strict interface returns only nearest results and otherwise fails. A rounded interface always returns at least faithful results and reports, per coordinate, whether nearest was certified. A clear flag means nearest was not established, not that the result is wrong.
+**Rounded interface.** Both native fits always return at least faithful results and report, per coordinate, whether nearest was certified. A clear flag means nearest was not established, not that the result is wrong. The Arb references are strict instead: they return only nearest results and otherwise raise.
 
 **Certificate.** Strict signs of a strictly monotone residual at both midpoints of a cell certify nearest rounding. Strict signs at the two enclosing format values certify faithful rounding. A sign is strict when an outward-rounded enclosure excludes zero.
 
@@ -64,9 +64,10 @@ A separate track, documented in [SHAPE.md](SHAPE.md). It is the only place where
 
 | ID | Entry point | Scope | Claim | Status | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| S1 | [gamma32.py](reference/gamma32.py) | binary32 d to binary32 shape | Nearest for every positive finite d | 1,224,736,768 tail inputs: Hand. The other 914,358,271: Exhaustive, trusting python-flint 0.9.0 (Arb) | [tail proof](SHAPE.md#reciprocal-tails), [scan](SHAPE.md#scan) |
-| S2 | cr_gamma_shape_f32, gamma.dll | Same as S1 | Nearest for every positive finite d, on the tested build | Exhaustive: both cell boundaries of every output tested by a binary64 filter, 15,003 decisions escalated to Arb, no mismatch. Filter error budget: Hand | [SHAPE](SHAPE.md#c-routine), [report](results/gamma32-final.json) |
-| S3 | [shape16.py](reference/shape16.py), [shape16.bin](results/shape16.bin) | binary16 d to binary16 shape | Nearest for all 31,743 positive finite d | Exhaustive, trusting Arb (128 bits, rechecked at 256) | [SHAPE](SHAPE.md#binary16) |
+| S1 | [gamma32.py](verify/reference/gamma32.py) | binary32 d to binary32 shape | Nearest for every positive finite d | 1,224,736,768 tail inputs: Hand. The other 914,358,271: Exhaustive, trusting python-flint 0.9.0 (Arb) | [tail proof](SHAPE.md#reciprocal-tails), [scan](SHAPE.md#scan) |
+| S2 | cr_gamma_shape_f32, cr_shape.dll | Same as S1 | Nearest for every positive finite d, on the tested build | Exhaustive: both cell boundaries of every output tested by a binary64 filter, 15,003 decisions escalated to Arb, no mismatch; repeated after the three-library split. Filter error budget: Hand | [SHAPE](SHAPE.md#c-routine), [report](verify/results/gamma32-final.json) |
+| S3 | [shape16.py](verify/reference/shape16.py), [shape16.bin](verify/results/shape16.bin) | binary16 d to binary16 shape | Nearest for all 31,743 positive finite d | Exhaustive, trusting Arb (128 bits, rechecked at 256) | [SHAPE](SHAPE.md#binary16) |
+| S4 | cr_gamma_shape_f16, cr_shape.dll | Same as S3 | Nearest for all 31,743 positive finite d, on the tested build | Exhaustive: every output equals S3 | [SHAPE](SHAPE.md#c-routine-1) |
 
 Everything from here to the differential tests is the main track: maximum likelihood estimates from raw data.
 
@@ -75,34 +76,33 @@ Everything from here to the differential tests is the main track: maximum likeli
 | ID | Entry point | Scope | Claim | Status | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | R1 | gamma_fit.py from_sample | binary32 data to binary32 shape, rate, scale | Nearest when it returns. Raises at 2048 bits | Hand (M1, M2) and Arb | [GAMMA](GAMMA.md#interval-reference-from-observations) |
-| R2 | [beta_fit.py](reference/beta_fit.py) | binary32 data in (0,1) to binary32 shapes | Nearest when it returns | Hand (M4) and Arb | [BETA](BETA.md#validation) |
-| R3 | [strict.py](reference/strict.py) nearest | binary16, 32 or 64 data to binary16, 32 or 64 outputs, Gamma and Beta | Nearest when it returns. Terminates without max_bits under M12 | Hand and Arb. Termination: Conditional | [ROUNDING](ROUNDING.md) |
-| R4 | [lean/gamma](lean/gamma/README.md) | Rational data to rational intervals for shape and rate | The intervals contain the MLE | The rational inequalities: Lean. Their implication for the MLE: Hand | [lean/gamma](lean/gamma/README.md) |
+| R2 | [beta_fit.py](verify/reference/beta_fit.py) | binary32 data in (0,1) to binary32 shapes | Nearest when it returns | Hand (M4) and Arb | [BETA](BETA.md#validation) |
+| R3 | [strict.py](verify/reference/strict.py) nearest | binary16, 32 or 64 data to binary16, 32 or 64 outputs, Gamma and Beta | Nearest when it returns. Terminates without max_bits under M12 | Hand and Arb. Termination: Conditional | [ROUNDING](ROUNDING.md) |
+| R4 | [lean/gamma](verify/lean/gamma/README.md) | Rational data to rational intervals for shape and rate | The intervals contain the MLE | The rational inequalities: Lean. Their implication for the MLE: Hand | [lean/gamma](verify/lean/gamma/README.md) |
 
-### Raw data, native rounded interfaces
+### Raw data, native fits
 
 All share the assumptions under Kinds of evidence. A set flag means nearest; every successful output is faithful.
 
 | ID | Entry point | Scope | Nearest when flagged | Always faithful | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| N1 | cr_gamma_fit_f32, fit.dll and fit_avx2.dll | binary32 data to binary32 shape, rate, scale | Hand: binary64 filter budget and MPFR enclosures | Hand: residual separation 2^-305 against error below 2^-450 at 768 bits | [GAMMA](GAMMA.md#native-raw-data-fit) |
-| N2 | cr_beta_fit_round_f32, beta.dll and beta_avx2.dll | binary32 data in (0,1) to binary32 shapes | Hand: binary64 filter budget and MPFR rectangle | Hand: separation 2^-2450 against error below 2^-3400 at 4096 bits | [BETA](BETA.md#why-the-final-precision-has-headroom) |
-| N3 | cr_beta_fit_f32 | Strict version of N2 | Returns BETA_UNRESOLVED instead of an unflagged result | Not applicable | [BETA](BETA.md#native-raw-data-fit) |
-| N4 | cr_fit_mixed, mixed.dll | binary16, 32 or 64 data to binary16, 32 or 64 outputs, Gamma and Beta | Hand: filters and MPFR enclosures | Hand: 8192 bits for Gamma, 32768 for Beta | [MIXED](MIXED.md#conservative-fallback-budgets) |
+| N1 | cr_gamma_fit, cr_gamma.dll and cr_gamma_avx2.dll | binary16, 32 or 64 data to binary16, 32 or 64 shape, rate, scale | Hand: binary64 filter budget, prediction checks and MPFR enclosures | Hand: residual separation 2^-2155 against error below 2^-5900 at 8192 bits | [GAMMA](GAMMA.md#native-raw-data-fit), [FORMATS](FORMATS.md) |
+| N2 | cr_beta_fit, cr_beta.dll and cr_beta_avx2.dll | binary16, 32 or 64 data in (0,1) to binary16, 32 or 64 shapes | Hand: binary64 filter budget, MPFR rectangle and coordinate enclosures | Hand: score separation 2^-18000 against error below 2^-28000 at 32768 bits | [BETA](BETA.md#native-raw-data-fit), [FORMATS](FORMATS.md#conservative-fallback-budgets) |
 
 ### Differential tests
 
 | ID | Test | Compares | Result |
 | --- | --- | --- | --- |
-| D1 | [test_fit_c.py](tools/test_fit_c.py), [test_beta_c.py](tools/test_beta_c.py), [test_mixed.py](tools/test_mixed.py) and the forced and tie builds | N1 to N4 against the Arb references on fixtures, including subnormals, overflow and forced fallbacks | All agree. The references share the MPFR and Arb family with the native code |
-| D2 | [test_independent.py](tools/test_independent.py) | N1, N2 and N4 (32 to 32) against a Decimal reference with its own digamma, trigamma and root finding, sharing no code with MPFR or Arb | Seeds 11 to 16, 1500 rounds each: no failure (see the script for counts) |
+| D1 | [test_fit_c.py](verify/tests/test_fit_c.py), [test_beta_c.py](verify/tests/test_beta_c.py), [test_beta_profile.py](verify/tests/test_beta_profile.py), [test_mixed.py](verify/tests/test_mixed.py), [test_predict64.py](verify/tests/test_predict64.py) and the tie builds | N1 and N2 against the Arb references on fixtures in all nine pairs, including subnormals, overflow and forced faithful answers | All agree. The references share the MPFR and Arb family with the native code |
+| D3 | [test_fast.py](verify/tests/test_fast.py), [test_avx2.py](verify/tests/test_avx2.py), [test_beta_fast.py](verify/tests/test_beta_fast.py) | Product and AVX2 builds against the MPFR-only reference build: binary16 and binary32 data, every output width, alignment and vector tails | Identical words and masks |
+| D2 | [test_independent.py](verify/tests/test_independent.py) | N1 and N2, binary32 to binary32, product, AVX2 and reference builds, against a Decimal reference with its own digamma, trigamma and root finding, sharing no code with MPFR or Arb | Seeds 11 to 16, 1500 rounds each: no failure (see the script for counts) |
 
 Measurements are in [BENCH](BENCH.md). They carry no correctness claims.
 
 ## Not claimed
 
 - No Lean proof of any rounding claim, any special-function bound or any C code. Lean today only checks rational inequalities for R4.
-- Raw-data fits are not claimed to be nearest for every input. A clear flag is possible in principle, and the forced and tie test builds produce them on purpose.
+- Raw-data fits are not claimed to be nearest for every input. A clear flag is possible in principle, and the tie test builds produce them on purpose.
 - No exhaustive test of raw data. Raw arrays have no finite input domain.
 - No claim for builds, compilers or platforms other than the tested Windows x64 builds.
 - No bound on the working precision needed to resolve near ties, with or without G and B.

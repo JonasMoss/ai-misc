@@ -1,6 +1,6 @@
 # Python references
 
-Arb references and scans for the [Gamma](../GAMMA.md) and [Beta](../BETA.md) arguments, and the strict search of [ROUNDING.md](../ROUNDING.md). Use Python 3.13 with python-flint 0.9.0 from requirements.txt. Arguments are raw IEEE encodings.
+Arb references and scans for the [Gamma](../../GAMMA.md) and [Beta](../../BETA.md) arguments, and the strict search of [ROUNDING.md](../../ROUNDING.md). Use Python 3.13 with python-flint 0.9.0 from requirements.txt. Arguments are raw IEEE encodings.
 
     python gamma32.py 0x3f800000 0x7f7fffff
     python test32.py

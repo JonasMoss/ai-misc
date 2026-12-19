@@ -1,33 +1,29 @@
 # Beta
 
-Observations in (0,1), shapes alpha and beta. The [claims register](CLAIMS.md) lists what is claimed here: M3 to M5, M10 and M11 for the mathematics and R2 for the Arb reference and N2 and N3 for the native fits. [ROUNDING.md](ROUNDING.md) covers exact ties.
+Observations in (0,1), shapes alpha and beta. The [claims register](CLAIMS.md) lists what is claimed here: M3 to M5, M10 and M11 for the mathematics, R2 for the Arb reference and N2 for the native fit. [ROUNDING.md](ROUNDING.md) covers exact ties, and [FORMATS.md](FORMATS.md) the search and precision budgets shared with Gamma.
 
 ## Native raw-data fit
 
-After the [build](README.md#build):
+[cr_beta.h](include/cr_beta.h) has the same contract as [cr_gamma_fit](GAMMA.md#native-raw-data-fit): n packed IEEE words of 16, 32 or 64 bits, each an exact observation strictly between 0 and 1, and alpha and beta rounded separately to 16, 32 or 64 bits.
 
-    python tools/beta.py 0.125 0.25 0.5 0.75
+    #include "cr_beta.h"
+    const float sample[] = {0.125f, 0.25f, 0.5f, 0.75f};
+    cr_result r;
+    int status = cr_beta_fit(sample, 4, 32, 32, &r);
+    /* On CR_OK: r.bits[0] alpha, r.bits[1] beta; bit 1 of r.nearest
+       certifies alpha nearest-even, bit 2 beta. */
 
-This yields alpha 1.56590664 and beta 2.26856589. Input conversion to binary32 happens before estimation. Endpoints and values that round to endpoints are invalid. The C interface takes an array of floats and its size.
+This gives alpha 1.56590664 and beta 2.26856589, both nearest. An observation equal to 0 or 1, or outside, is CR_INVALID; a constant sample is CR_CONSTANT. A clear nearest bit guarantees one of the two enclosing encodings, counting zero and +infinity. There is no strict interface any more: a caller that needs nearest checks the bits.
 
-    #include "cr_beta_fit.h"
-    float sample[] = {0.125f, 0.25f, 0.5f, 0.75f};
-    cr_beta_result result;
-    unsigned nearest;
-    int status = cr_beta_fit_round_f32(sample, 4, &result, &nearest);
+    python verify/tests/cr.py beta 32 32 0.125 0.25 0.5 0.75
 
-| Status | Meaning |
-| --- | --- |
-| BETA_OK | Both estimates at least faithful, with per-coordinate nearest flags |
-| BETA_INVALID | Missing array or destination, empty sample or observation outside (0,1) |
-| BETA_CONSTANT | No finite MLE |
-| BETA_UNRESOLVED | Unproved nearest rounding in the strict interface, or defensive failure |
+Three routes decide, in order. Each certifies or hands over; none narrows what the next checks.
 
-Only success writes either output. Bit 1 (value 1) certifies nearest alpha, bit 2 (value 2) nearest beta. A clear bit guarantees either enclosing float, including the extended endpoints zero and positive infinity. The Python equivalent is fit_rounded(xs), returning (alpha, beta, mask). The original cr_beta_fit_f32 and Python fit(xs) remain strict and reject any result with a clear bit.
+1. **Binary64 two-corner filter**, when input and output both have at most 32 bits. [Budget below](#binary64-score-filter).
+2. **MPFR passes** at 160, 384, 1024, 2304, 4608, 8192, 16384 and 32768 bits, each from the raw data. A pass first tries the [rectangle certificate](#rounding-argument) on a Newton proposal, which certifies both coordinates at once, then the [coordinate search](#fallback-sign-test) one shape at a time.
+3. **Faithful fallback** on the 32768-bit pass only, [argued below](#why-the-final-precision-has-headroom).
 
-## Fast fits
-
-The default beta.dll uses a binary64 filter before the MPFR solve. Use fit_rounded(xs, simd=True) or --simd on an AVX2 machine for beta_avx2.dll. Both export the same C interfaces. The Python wrapper checks AVX2 availability on Windows. Native callers must verify support before loading the vector build. [Timings and reproduction](BENCH.md#beta-fits).
+build/cr_beta_avx2.dll exports the same function with a vector reduction for binary32 input; native callers must check for AVX2 first. [Timings](BENCH.md#beta).
 
 ## Rounding argument
 
@@ -40,17 +36,19 @@ Its two partial derivatives are
     F = digamma(a+b) - digamma(a) + L
     H = digamma(a+b) - digamma(b) + M.
 
-The [native solver](src/beta_fit.c) computes outward bounds for L and M at 384 bits. In particular 1-x is formed exactly at that precision even for the smallest positive subnormal. The method-of-moments seed and approximate Newton steps only propose a rectangle. A finite difference approximation of trigamma guides the search. Neither convergence nor the accuracy of that approximation is assumed for acceptance.
+Each [MPFR pass](src/beta/beta.c) computes outward bounds for L and M at its precision, with log1p(-x) so that 1-x is never rounded first. The [rectangle step](src/beta/rectangle.h) proposes by Newton's method in MPFR from the method-of-moments seed, with a finite-difference trigamma. Neither convergence nor the accuracy of any of this is assumed for acceptance.
 
 At the lower left corner both scores must have strictly positive lower bounds. At the upper right both must have strictly negative upper bounds. MPFR rounds the sum a+b and its digamma in the same direction because digamma is increasing. The subtracted digamma term is rounded oppositely.
 
 F increases in b and H increases in a. Therefore the scores point inward on their respective faces. The likelihood attains a maximum on this compact rectangle, and an inward derivative excludes every boundary point. Strict concavity makes the resulting stationary point the unique global maximizer. Indeed the negative Hessian is the covariance matrix of log X and log(1-X) under the fitted model. No nonzero linear combination is constant on (0,1), as differentiation shows.
 
-Each coordinate interval must lie strictly inside a single binary32 rounding cell. The overflow threshold is the midpoint between the largest finite float and 2^128. Exact ties cannot pass this strict check. After at most 96 Newton iterations an unsuccessful rectangle search switches to [coordinate bisection](src/beta_profile.h).
+Each coordinate interval must lie strictly inside a single rounding cell of the output format; at the top, the overflow threshold bounds the cell of the largest finite value. Exact ties cannot pass this strict check.
+
+The rectangle is a box (a, b) ± 2^-j (1/A, 1/B) around the Newton iterate, with A = ψ'(a), B = ψ'(b), C = ψ'(a+b) and j from 13 in steps of 16 while j + 24 is below the pass precision. The shape matters: near the MLE the scores at the lower corner are about (A-C) r_a - C r_b and (B-C) r_b - C r_a for radii r_a, r_b, and both are positive exactly when C/(A-C) < r_a/r_b < (B-C)/C. With r_a/r_b = B/A both inequalities reduce to AB > C(A+B), which is det(I) > 0. The whole rounding cell, by contrast, fails when the cell is thin across the correlation of the two estimates, and did on ordinary samples. If no box passes within a few Newton steps, the pass goes on to the coordinate search.
 
 ## Validation
 
-[Tests](tools/test_beta_c.py) compare output bits with a [640-bit Arb implementation](reference/beta_fit.py) using library trigamma, log1p and an inverse-information rectangle. Both implementations rely on the same mathematical argument. All 78 fixtures matched, including tight clusters and the two smallest positive subnormals, where the second parameter overflows. Reflection and reversal passed on the example sample. Six rejected samples left the output unchanged. This is a hand analysis backed by tests, not a formal verification.
+[Tests](verify/tests/test_beta_c.py) compare output bits with a [640-bit Arb implementation](verify/reference/beta_fit.py) using library trigamma, log1p and an inverse-information rectangle. Both implementations rely on the same mathematical argument. All 78 fixtures matched, including tight clusters and the two smallest positive subnormals, where the second parameter overflows. Reflection and reversal passed on the example sample. Six invalid or constant samples were refused without writing the output, and so were three invalid widths. This is a hand analysis backed by tests, not a formal verification.
 
 ## Fallback sign test
 
@@ -66,26 +64,26 @@ Why this works: set A=psi'(x), B=psi'(y), C=psi'(x+y). The information matrix I 
 
 The unique finite MLE is where S vanishes. Existence follows because exp(L)+exp(M)<1 by strict AM-GM for nonconstant data. Integrating the Beta normalizer over any fixed closed subinterval inside (exp(L),1-exp(M)) shows the log likelihood tends to minus infinity when x+y diverges. For bounded x+y the normalizer diverges if either shape tends to zero.
 
-A binary search on ordered positive float encodings takes at most 31 sign decisions per shape. An inconclusive comparison restarts with more precision (160, 512, 4096 bits). At the last precision an undecided midpoint triggers tests at the two enclosing floats. Strict bracketing permits either neighbor, so we return the even one with its nearest flag clear. At zero and infinity the exterior signs are automatic.
+A binary search on ordered positive encodings takes at most 64 sign decisions per shape. An inconclusive comparison restarts from the data with more precision. At the last precision, 32768 bits, an undecided midpoint triggers tests at the two enclosing encodings. Strict bracketing permits either neighbor, so we return the even one with its nearest flag clear. At zero and infinity the exterior signs are automatic.
 
 ## Why the final precision has headroom
 
-This is a conservative hand bound under the [common assumptions](CLAIMS.md#kinds-of-evidence), not a formal verification of MPFR, compiler behavior or the solver.
+This is a conservative hand bound under the [common assumptions](CLAIMS.md#kinds-of-evidence), not a formal verification of MPFR, compiler behavior or the solver. It is written for binary32 data and outputs at 4096 bits, the setting of the earlier binary32 library, where the numbers are easier to follow. [FORMATS.md](FORMATS.md#conservative-fallback-budgets) carries the same steps through for every format pair, which is why the last pass is at 32768 bits.
 
 1. Every finite positive query x lies in [2^-150,2^128]. Both sample log means lie in [-104,0]. Since psi'(t) exceeds both 1/t and 1/t² by its series, integration shows K changes sign between 2^-152 and 2^282. The lower comparison uses 1/t², the upper uses 1/t. All trial y lie in this bracket.
 2. To bound the slope away from zero let m=E[X], t=E[X²], V=t-m² for X distributed as Beta(x,y(x)). Both m and 1-m exceed 2^-435, so V=m(1-m)/(1+x+y)>2^-720. The identity x=m(m-t)/V gives a gradient in (m,t) of 1-norm below 2^855 by the quotient rule (use m(m-t)=xV).
 3. Along w=(1,A/B) the derivatives of m and t are covariances of X and X² with Z=log X+(A/B)log(1-X), by differentiating the normalized density. Each is at most sqrt(Var Z) in absolute value. The derivative of x along w is one, so Var Z ≥ 2^-1710. Also Var Z = wᵀ I w = -(1+A/B)S'. From 1/t < psi'(t) ≤ 1/t+1/t², A/B < 2^584. Hence -S' > 2^-2300. Any finite midpoint and adjacent positive endpoint are at least 2^-150 apart. Their S values differ by more than 2^-2450.
 4. At 4096 bits the directed relative error of each operation is bounded by 2^-4095. Summing fewer than 2^64 log terms with magnitudes below 104 and dividing gives absolute error below 2^-4000. All positive arguments are at least 2^-152 and below 2^284. The error in x+y is below 2^-3810. On this range psi' is below 2^306 and |psi| below 2^155 (use recurrence at 1 and the harmonic sum). Thus even including rounding the digammas and score arithmetic, each score bound differs from the true score by less than 2^-3490.
 5. If the computed intervals overlap and neither common sign is established, both scores are within 2^-3480 of zero. Otherwise the ordering is decisive and the bracket retains y(x). After at most ten exponent splits its endpoints differ by a factor below four. Subsequent arithmetic bisection halves the width up to rounding below 2^-3810 per step. After the 4104 iteration cap, or if the midpoint rounds to an endpoint, the remaining width is below 2^-3800. Since both y derivatives are bounded by 2^307, a final inconclusive sign implies |S(x)| < 2^-3400 in either case.
-6. The separation in step 3 is much larger. Thus both finite positive neighbors of an unresolved midpoint must have decisive opposite signs at the last precision. The returned float is faithful even if S at the exact midpoint is zero. BETA_UNRESOLVED remains a defensive check in the rounded API.
+6. The separation in step 3 is much larger. Thus both finite positive neighbors of an unresolved midpoint must have decisive opposite signs at the last precision. The returned float is faithful even if S at the exact midpoint is zero. CR_UNRESOLVED remains a defensive check.
 
 ## Fallback tests
 
-The test-only beta_profile DLL skips Newton. All 78 raw fixtures agreed with Arb through this route as well. The beta_tie build suppresses selected midpoint decisions after checking the enclosing neighbors. Of 12 fixtures, seven produced two faithful-only results, three produced mixed masks and two kept both nearest flags. Each clear bit was checked against the full independent Arb rectangle. A separate 4096-bit test uses one real sample and constructs symmetric score intervals with an exact root halfway between 1 and its successor. This is synthetic sufficient-statistic data, not evidence that such a tie occurs in a raw binary32 dataset. Use beta.dll or beta_avx2.dll for ordinary fits. The other builds are for testing.
+The test builds are described in [FORMATS](FORMATS.md#test-builds). The reference build (MPFR coordinate search only) agrees with Arb on all 78 binary32 fixtures. The tie build turns every nearest answer into the faithful answer the last pass would give, and each such output is checked against the whole Arb rectangle of [beta_fit.py](verify/reference/beta_fit.py). A harness builds score bounds with an exact root halfway between 1 and its successor and runs the last pass on it; this is synthetic sufficient-statistic data, not evidence that such a tie occurs in raw data.
 
 ## Binary64 score filter
 
-The [fast path](src/fast_beta.h) uses the same rectangle argument as MPFR. The first and second sample moments, approximate trigammas and up to 24 Newton iterations are proposal machinery. Only the scores at the two opposite corners and strict containment in binary32 rounding cells decide acceptance. Each corner moves 7/8 of the way to the first rounding boundary along the estimated inverse information matrix applied to the componentwise error scales. A failed check restarts from the original data in MPFR. On samples with just two distinct values MPFR groups observations, weighting the directed log bounds by their exact counts and rounding each product outward.
+The [fast path](src/beta/fast.h) and its [candidate](src/beta/candidate.h) use the same rectangle argument as MPFR. The first and second sample moments, approximate trigammas and up to 24 Newton iterations are proposal machinery. Only the scores at the two opposite corners and strict containment in binary16 or binary32 rounding cells decide acceptance. Each corner moves 7/8 of the way to the first rounding boundary along the estimated inverse information matrix applied to the componentwise error scales. A failed check restarts from the original data in MPFR.
 
 Manual error budget under the [common assumptions](CLAIMS.md#kinds-of-evidence), with separate multiply and add and u = 2^-53:
 

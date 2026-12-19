@@ -11,11 +11,12 @@ Finish this section before new features, optimizations or inference work.
 ### Claims
 
 - [x] Keep one claims register: [CLAIMS.md](CLAIMS.md). For each claim give the exact scope (model, input and output formats, entry point, build) and its status: Lean theorem, hand proof, conditional on a named hypothesis, exhaustive computation trusting a named library, differential test, or measurement. Link to the evidence. Other documents link to the register instead of restating claims.
-- [x] Use the same contract names everywhere: supplied statistic versus raw data, strict versus rounded interface, nearest versus faithful. Defined in the [vocabulary](CLAIMS.md#vocabulary).
+- [x] Use the same contract names everywhere: supplied statistic versus raw data, nearest versus faithful, and the rounded interface of the native fits (the strict interface now survives only in the references). Defined in the [vocabulary](CLAIMS.md#vocabulary).
 - [x] State hypotheses G and B once. Name the results that use them, which today is only termination of the strict search. Name the results that do not: every nearest certificate and the faithful fallback.
 - [x] Fix known errata. In the tail argument (then in reference/README.md, now in [SHAPE.md](SHAPE.md#reciprocal-tails)) the bound |B-r|/r ≥ B/(Nr) is false, for example M=3, r=1/3, B=3/8. The valid bound is |B-r|/r ≥ 2^(j-k) = B/(NMr) ≥ 1/(2MN) > 2^-50 whenever B ≥ r/2, so the conclusion stands.
 - [x] Merge overlapping material. FIT went into GAMMA, MIXED_BENCH into MIXED and BENCH, and README became a map with one build and test section. Each argument appears once.
-- [x] Add an independent differential test that shares no code with MPFR or Arb. A pure Python Decimal reference with its own digamma, trigamma and binary search found no mismatch over about 133,000 rounded outputs, including near-ties within 5e-8 ulp of a midpoint. Checked in as [test_independent.py](tools/test_independent.py).
+- [x] Separate the product from its verification. Three libraries, cr_shape, cr_gamma and cr_beta, with one entry point per fit for all nine format pairs, built by one script; references, tests, benchmarks, results and Lean under verify/. The binary32-only fits, the strict Beta interface and the 2.1 MB binary16 log table were dropped; MIXED became [FORMATS](FORMATS.md).
+- [x] Add an independent differential test that shares no code with MPFR or Arb. A pure Python Decimal reference with its own digamma, trigamma and binary search found no mismatch over about 133,000 rounded outputs before the split, including near-ties within 5e-8 ulp of a midpoint, and none over the recorded seeds after it ([D2](CLAIMS.md#differential-tests)). Checked in as [test_independent.py](verify/tests/test_independent.py).
 
 ### Lean
 
@@ -46,20 +47,20 @@ For each stage separate the strict reference, native implementation, fallback gu
 
 ## Progress
 
-All nine pairs above now have a direct-rounding Arb reference and a native MPFR implementation for raw Gamma and Beta observations. See [mixed precision](MIXED.md) for the test scope. The 16-bit supplied-gap Gamma table is complete. The optimized scalar and AVX2 raw paths remain binary32 to binary32.
+All nine pairs above have a direct-rounding Arb reference and one native implementation per model for raw observations. See [FORMATS](FORMATS.md#validation) for the test scope. The binary16 shape function is exhaustively checked in C and in the table. The binary64 filter serves binary16 and binary32 data with 16- and 32-bit outputs; binary64 data always take MPFR.
 
 ## Optimization work, easiest first
 
-See [measurements](BENCH.md#mixed-precision) and [memory costs](MIXED.md#binary16-table-accumulation) for the first four items.
+See [measurements](BENCH.md#formats).
 
-- [x] Benchmark the mixed native path across input and output widths. Include rare precision escalation and memory use.
-- [x] Accelerate binary16 inputs using counts and rigorously bounded log tables. Compare lookup time with SIMD arithmetic.
-- [x] Reuse the binary32 input filters for direct binary16 output certification. Never narrow a rounded binary32 estimate as a shortcut.
-- [x] Add double-double estimates and directed MPFR checks for binary64 output from binary32 and binary16 observations.
-- [ ] Accelerate binary32 log accumulation for binary64 output. Benchmark the reduction separately from the solver. The [100,000-observation baseline](results/predict64.json) took 206 ms for Gamma and 412 ms for Beta end to end.
-  - [ ] Prototype a scalar range-reduced log with bounded approximation and summation error. Include Beta's log1p(-x) near both endpoints and Gamma's nearly constant samples.
-  - [ ] Feed outward bounds into the existing checks. Recompute from the original observations with MPFR if the bounds are too wide. Compare output words, certification masks, fallback rates and time against the reference.
-- [ ] Reduce binary64 Beta fallback time for adjacent observations. Measure prediction failures separately from accumulation and try a higher-precision Newton correction before the full search. Retain directed corner checks.
+- [x] Benchmark every input and output width. Include rare precision escalation and memory use.
+- [x] Reuse the binary32 filters for binary16 data and direct binary16 output. Never narrow a rounded binary32 estimate as a shortcut.
+- [x] Add double-double estimates and directed MPFR checks for Gamma binary64 output from binary16 and binary32 observations.
+- [x] Run the Beta rectangle certificate on a curvature-scaled box in every MPFR pass, for every format pair, before the coordinate search. Directed corner checks only.
+- [x] Group equal observations in the MPFR passes; count large binary16 samples exactly.
+- [ ] Accelerate log accumulation for binary64 output from large binary32 (and binary16) samples, which costs one 160-bit MPFR log per distinct value. Benchmark the reduction separately from the solver.
+  - [ ] Prototype a scalar range-reduced log with bounded approximation and summation error, or a double-double log with a proved bound. Include Beta's log1p(-x) near both endpoints and Gamma's nearly constant samples.
+  - [ ] Feed outward bounds into the existing checks. Recompute from the original observations with MPFR if the bounds are too wide. Compare output words, certification masks, fallback rates and time against the reference build.
 - [ ] Optimize binary64 input accumulation with exact sums and bounded logarithms, including nearly constant and extreme data.
 - [ ] Extend SIMD only after differential tests and a review of the new error budgets.
 - [ ] Consider bfloat16 separately after the IEEE paths are stable.

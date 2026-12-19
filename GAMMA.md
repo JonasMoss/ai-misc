@@ -1,6 +1,6 @@
 # Gamma
 
-Positive observations, zero location, shape a, rate a/m and scale m/a, where m is the exact sample mean. The [claims register](CLAIMS.md) lists what is claimed here: M1, M2, M8 and M9 for the mathematics, R1 and R4 for references and N1 for the native fit. [ROUNDING.md](ROUNDING.md) covers exact ties. The shape function of a supplied gap is a separate track in [SHAPE.md](SHAPE.md).
+Positive observations, zero location, shape a, rate a/m and scale m/a, where m is the exact sample mean. The [claims register](CLAIMS.md) lists what is claimed here: M1, M2, M8 and M9 for the mathematics, R1 and R4 for references and N1 for the native fit. The search and precision budgets shared with Beta are in [FORMATS.md](FORMATS.md). [ROUNDING.md](ROUNDING.md) covers exact ties. The shape function of a supplied gap is a separate track in [SHAPE.md](SHAPE.md).
 
 ## Model
 
@@ -24,12 +24,12 @@ These tests follow from strict decrease of G.
 
 ## Interval reference from observations
 
-    python reference/gamma_fit.py 0x3f800000 0x40800000
-    python reference/test_fit.py
+    python verify/reference/gamma_fit.py 0x3f800000 0x40800000
+    python verify/reference/test_fit.py
 
 The example is the sample [1, 4]. The CLI accepts hexadecimal binary32 encodings to avoid an implicit decimal conversion. Each row gives the name, exact output bits, decimal display and largest working precision requested for that search. Mean comparisons use exact fractions.
 
-The Python function from_sample(words) in [gamma_fit](reference/gamma_fit.py) returns a dictionary mapping names to (binary32 bits, working precision). It treats observations as exact positive finite binary32 values. It also reports rounded mean and gap, for display only. Empty and constant samples are rejected. A constant sample has no finite MLE.
+The Python function from_sample(words) in [gamma_fit](verify/reference/gamma_fit.py) returns a dictionary mapping names to (binary32 bits, working precision). It treats observations as exact positive finite binary32 values. It also reports rounded mean and gap, for display only. Empty and constant samples are rejected. A constant sample has no finite MLE.
 
 Let m be the exact arithmetic mean, and d = log(m) - mean(log x). The usual sufficient statistics at fixed n are sum(x) and sum(log x). We keep an exact rational sum of the dyadic observations. For each distinct x use the exact ratio r=x/m and t=r-1. Since mean(t)=0,
 
@@ -43,56 +43,65 @@ For [1,4], rate and scale round to 0x3f7529a4 and 0x3f85a880. Computing them fro
 
 ## Native raw-data fit
 
-The function in [cr_gamma_fit.h](include/cr_gamma_fit.h) takes the supplied binary32 values as exact observations. The distribution has zero location. Shape a, rate a/m and scale m/a are three separately rounded outputs, where m is the exact sample mean.
+[cr_gamma.h](include/cr_gamma.h) takes n packed IEEE words of 16, 32 or 64 bits as exact positive observations and returns shape a, rate a/m and scale m/a, each rounded separately to 16, 32 or 64 bits.
 
-    float x[] = {1.0f, 4.0f};
-    cr_gamma_result r;
-    int status = cr_gamma_fit_f32(x, 2, &r);
+    #include "cr_gamma.h"
+    const float x[] = {1.0f, 4.0f};
+    cr_result r;
+    int status = cr_gamma_fit(x, 2, 32, 32, &r);
     if (status == CR_OK) {
-        /* r.shape, r.rate and r.scale are faithful.
-           r.nearest == 7 means all three are certified nearest-even.
-           Test r.nearest & CR_RATE for just the rate. */
+        /* r.bits[0..2]: shape, rate, scale encodings, all faithful.
+           r.nearest == 7: all three certified nearest-even.
+           r.nearest & CR_RATE: just the rate. */
     }
 
-The bit mask uses 1 for shape, 2 for rate, 4 for scale. A clear bit says only that nearest rounding was not established. Faithful means either enclosing binary32 value, or the value itself if representable. Include +0 and +infinity as endpoints for underflow and overflow. Invalid inputs, empty arrays, null pointers and constant samples have no result. A defensive CR_INTERNAL check refuses to emit an unverified result if the enclosure invariants fail.
+A clear bit says only that nearest rounding was not established; the value is then one of the two encodings enclosing the estimate, counting zero and +infinity. CR_INVALID covers null pointers, an empty sample, a width other than 16, 32 or 64, and an observation that is not positive and finite. CR_CONSTANT means all observations are equal: no finite MLE. CR_UNRESOLVED is a defensive exit that a correct build never takes. Only CR_OK writes the result. The caller must keep the input unchanged during the call.
 
-The wrapper first converts Python numbers to float32. Pass exact binary32 values to avoid ambiguity in decimal parsing. The native library uses GMP and MPFR. The original shape-only DLL is independent. The separate forced.dll deliberately suppresses some successful midpoint tests and is for tests only.
+From Python, after `./build.ps1`:
 
-Only the Windows build was tested. The binary64 filter below runs before the directed MPFR fallback. The caller must keep the input stable throughout the call. No input-sized scratch space is required. See [benchmarks](BENCH.md).
+    python verify/tests/cr.py gamma 32 32 1 4
+
+Three routes decide, in order. Each certifies or hands over; none narrows what the next one checks.
+
+1. **Binary64 filter**, when input and output both have at most 32 bits. Binary16 data are exactly binary32 values, so one filter serves both. [Budget below](#binary64-first-pass).
+2. **MPFR search** at 160, 384, 1024, 2304, 4608 and 8192 bits, each pass from the raw data. On the 160-bit pass with binary64 output and 16- or 32-bit input, a double-double [prediction](FORMATS.md#binary64-output-prediction) is checked first.
+3. **Faithful fallback** on the 8192-bit pass only, [argued below](#why-the-mpfr-fallback-stops).
+
+The precision field reports 53 for the filter, otherwise the deciding pass. [cr_gamma_avx2.dll](#avx2) exports the same function.
 
 ### Why the MPFR fallback stops
 
-This is a hand argument under the [common assumptions](CLAIMS.md#kinds-of-evidence), with correctly directed [MPFR](https://www.mpfr.org/mpfr-current/mpfr.html) operations. The proof concerns numerical decisions, not runtime resource failures or bugs in dependencies.
+This is a hand argument under the [common assumptions](CLAIMS.md#kinds-of-evidence), with correctly directed [MPFR](https://www.mpfr.org/mpfr-current/mpfr.html) operations. It concerns numerical decisions, not resource failures or bugs in dependencies.
 
-1. The positive sample sum is a multiple of 2^-149 below 2^192. Its scaled integer fits 341 bits, so 384 bits suffice even for every partial sum. The count is exact. Groups of identical values are counted in 64 direct-mapped bins. A collision flushes the previous group. Each count times its binary32 value is exact (at most 88 significant bits). A downward MPFR log and, if inexact, its immediate successor bound the true log. Group weights multiply these bounds with directed rounding. The directed log sums yield lower and upper bounds for d = log(m) - mean(log x). A nonconstant sample has d > 0.
-2. The three sign comparisons are derived [above](#sign-tests). For each exact test boundary b, use q=b, b m or m/b. To bound G(q)=log(q)-digamma(q) from below evaluate at an upper bound on q, rounding log down and digamma up. Reverse for the upper bound. All binary32 midpoints, including the overflow threshold, are exact in binary64.
-3. Binary search takes at most 31 comparisons per parameter per pass. At 128 bits any ambiguity triggers a new pass at 768 bits. If a midpoint is still unresolved, check the two neighboring values. Strict bracketing proves either is faithful. Choose the even one, without claiming a tie. At zero and infinity positivity and finiteness of the real estimate give the outside signs for free.
-4. Here is a conservative separation argument for that last check. A finite positive threshold or midpoint lies in [2^-150,2^128], so 2^-299 ≤ q ≤ 2^278. At 768 bits each nonzero elementary rounding has relative error at most u=2^-767. Each log term has magnitude below 128. Even after fewer than 2^64 grouped additions, the absolute error of a directed average is below 2^75 u by the product bound (1+u)^(n+3)-1 ≤ 2(n+2)u applied to each summand before averaging. Mean division and log plus the final subtraction leave gap error below 2^80 u.
-5. The products b times sum or count are exact at 768 bits. The single threshold division gives relative error at most u. For positive q the trigamma series and the trapezoidal bound for the convex function (q+t)^-2 give 1/(2q²) ≤ -G'(q) ≤ 1/q². Thus threshold perturbation changes G by at most 2u/q. Since 0 < G(q) < 1/q and |log q| < 210, the magnitudes of the log, digamma, differences and all rounded approximations are below 2^302. Adding all rounding errors gives absolute error below 2^310 u < 2^-450 for either residual bound.
-6. A nonzero finite endpoint and the midpoint have separation at least 2^-26 times the larger of the two. This relative separation is unchanged by positive scaling or inversion. Integrating the derivative bound gives a residual separation of at least 2^-27 / max(q1,q2) ≥ 2^-305. Therefore if the midpoint interval contains zero, the two finite endpoint signs are separated from zero by far more than the error bound. They must resolve in opposite directions. The same argument applies to the one finite positive neighbor at either extreme.
+1. The exact sum of positive binary64 values is a multiple of 2^-1074 below 2^1088, so the 2162-bit accumulator is exact for every partial sum, whatever the grouping. Equal observations are [grouped](FORMATS.md#grouping): a count times a value needs at most 64 + 53 bits, below every pass precision, so it is exact. A downward MPFR log and, if inexact, its successor bound the true log; counts multiply these bounds with directed rounding. The directed sums give lower and upper bounds for d = log(m) - mean(log x), and d > 0 for a nonconstant sample.
+2. The three sign comparisons are derived [above](#sign-tests). For each exact test boundary b, use q = b, b m or m/b. To bound G(q) = log(q) - digamma(q) from below, evaluate at an upper bound on q, rounding log down and digamma up; reverse for the upper bound. Every midpoint of every output format, including the overflow threshold, is exact in MPFR ([FORMATS](FORMATS.md#exact-boundaries)).
+3. Binary search takes at most 64 comparisons per estimate per pass. An undecided midpoint sends the whole fit to the next pass. On the 8192-bit pass the two neighbouring encodings are tested instead; strict signs there prove either is faithful, and the even one is returned without claiming a tie. At zero and infinity, positivity and finiteness of the estimate give the outer signs.
+4. It remains to show that on the 8192-bit pass the neighbour tests are strict whenever the midpoint test is not. Every argument q lies between 2^-2149 and 2^2099. A finite encoding and the adjacent midpoint differ by at least 2^-55 times the larger, a relative separation that positive scaling and inversion preserve. Since 1/(2q²) ≤ -G'(q) ≤ 1/q², by the trigamma series and the trapezoidal bound, the residuals at the two points differ by at least 2^-2155.
+5. At 8192 bits each rounding has relative error at most 2^-8191. The product of the sum and a boundary needs at most 2216 bits and is exact; one division perturbs q by a relative 2^-8191, which moves G by at most 2^-8190/q. Fewer than 2^64 log terms of magnitude below 745, the mean, its log and the digamma, all below 2^2152 in magnitude, leave an absolute error below 2^-5900 in either residual bound.
+6. So if the midpoint test is undecided, its enclosure of width below 2^-5899 contains zero, and the midpoint residual is within 2^-5899 of zero. By monotonicity the residuals at the two neighbours lie on opposite sides at distance at least 2^-2155 - 2^-5899, far beyond their error: both tests are strict.
 
-This proves the intended faithful fallback without deciding whether exact halfway cases exist. The implementation and bounds are not mechanically verified. The 768-bit choice is deliberately conservative.
+This proves the faithful fallback without deciding whether exact halfway cases exist; [ROUNDING.md](ROUNDING.md) treats those. The bounds are conservative and not machine-checked. The previous binary32-only library used the same argument with smaller numbers at 768 bits.
 
 ### Binary64 first pass
 
-The following manual error budget uses the [common assumptions](CLAIMS.md#kinds-of-evidence) and u = 2^-53. The optimization only emits a result when both rounding boundaries for each of the three parameters pass strict tests. Newton iteration merely proposes candidates. Zero, infinity, thresholds outside the filter range, and inconclusive tests go to MPFR. The compiled mpfr_only variant bypasses this filter.
+The following manual error budget uses the [common assumptions](CLAIMS.md#kinds-of-evidence) and u = 2^-53. It covers binary16 and binary32 data, since every binary16 value is a binary32 value, read exactly into binary64. The filter emits a result only when both rounding boundaries of each of the three estimates, in the output format, pass strict tests. Newton iteration merely proposes candidates. Zero, infinity, boundaries outside the filter range, and inconclusive tests go to MPFR. The reference build skips this filter.
 
 * Pairwise reduction with leaves of at most 32 values puts at most 96 additions on a path. With integer conversion and division, the relative error in the positive mean m is below 101u. The relative factors are bounded by (1+u)^98 and (1-u)^98. The computed mean is called c below.
 * The log routine uses exact exponent extraction, degree 23 atanh expansion and |z| ≤ 1/5. The [shape-function budget](SHAPE.md#error-budget-of-the-filter) applies with exponents extended to [-150,129]. The series contributes less than 60u absolute error. The rounded log 2, multiplication and final addition add less than 330u. Allow 512u per log. Since absolute logs are below 105, even with cancellation the reduction contributes less than 11000u absolute error in the average. Including log(c), its argument error and final subtraction, 2^-37 covers the total gap error.
 * For a tight cluster use t=(x-c)/c. Exactly, d = mean(H(t)) - H((m-c)/c), H(t)=t-log(1+t). The omitted correction is below 2^-90 because |(m-c)/c| < 103u. Accepted t values have magnitude below 0.126. Subtraction is exact by Sterbenz and division introduces at most u relative error. After factoring t², the Taylor polynomial starts at 1/2. The remaining absolute coefficient sum evaluated at |t| is below 0.05, and truncation after degree 20 costs at most 0.126^19/(21*(1-0.126)). The exact factored function exceeds 0.44. Fewer than 64 rounding factors per expanded term (including the rounded t) plus 98 reduction factors give under 300u relative error in the positive average. Thus 2^-90 + 2^-40 times the computed gap covers the error. A zero term is exact.
-* For a midpoint b, using c instead of m changes the computed threshold x by less than 110u relative to the exact threshold. Since |G'(q)| ≤ 1/q² this costs less than 120u/x. The [shape-function budget](SHAPE.md#error-budget-of-the-filter) uses 2^-42 times (d+1/x+indicator(x<16)) for evaluation alone. The large-x formula remains valid up to 2^200 as the reciprocal and squared reciprocal are normal and the polynomial is evaluated by Horner's rule. Allow 2^-40 times that same sum in addition to the gap budget, including slack for rounding the bound. Strict signs then bracket the exact target within the proposed rounding cell.
-* On failure the MPFR path recomputes everything from the raw sample. It never uses the fast statistics as exact values. The returned nearest bits have the same meaning for both paths.
+* For a midpoint b, using c instead of m changes the computed threshold x by less than 110u relative to the exact threshold. Since |G'(q)| ≤ 1/q² this costs less than 120u/x. The [shape-function budget](SHAPE.md#error-budget-of-the-filter) uses 2^-42 times (d+1/x+indicator(x<16)) for evaluation alone. The large-x formula remains valid up to 2^200 as the reciprocal and squared reciprocal are normal and the polynomial is evaluated by Horner's rule. Allow 2^-40 times that same sum in addition to the gap budget, including slack for rounding the bound. Strict signs then bracket the exact target within the proposed rounding cell. Binary16 and binary32 midpoints are exact in binary64.
+* On failure the MPFR search recomputes everything from the raw sample. It never uses the fast statistics as exact values. The nearest bits mean the same on every route.
 
 These are analytic bounds and differential tests, not a mechanically verified proof of the C code.
 
 ### AVX2
 
-On this Windows x64 machine, python tools/fit.py --simd 1 2 3 4 selects build/fit_avx2.dll. Python callers can use fit(xs, simd=True). The scalar implementation remains the default. The Windows wrapper checks for OS-enabled AVX2. Native callers must check support before using the separate DLL. The exported function and result mask are identical.
+build/cr_gamma_avx2.dll exports the same function; only binary32 input takes the vector reduction. Native callers must check for OS-enabled AVX2 before loading it; [cr.py](verify/tests/cr.py) does so on Windows.
 
-[AVX2 implementation](src/avx2_fit.h) converts four binary32 values exactly to four binary64 lanes. Each lane follows the same ln_pos polynomial and exponent reduction as the scalar implementation, using explicit multiply/add without contraction. The biased exponent plus the high mantissa bit is an integer small enough to encode exactly in the low bits of 2^52. Subtracting 2^52+1023 recovers the signed exponent exactly. Conversion precedes bit extraction so even binary32 subnormals become normal binary64 inputs.
+The [vector log](src/common/avx2_log.h) converts four binary32 values exactly to four binary64 lanes. Each lane follows the same ln_pos polynomial and exponent reduction as the scalar implementation, using explicit multiply/add without contraction. The biased exponent plus the high mantissa bit is an integer small enough to encode exactly in the low bits of 2^52. Subtracting 2^52+1023 recovers the signed exponent exactly. Conversion precedes bit extraction so even binary32 subnormals become normal binary64 inputs.
 
-A leaf of up to 96 observations has at most 24 lane additions, two horizontal levels and three scalar leftovers. Recursive splits round the left child size down to a multiple of 16. The larger child is at most n/2+16, so after 58 levels even size_t maximum is below 97. This stays within the scalar budget of 96 addition steps per path. The clustered recalculation, sign checks, directed MPFR escalation and faithful fallback are unchanged. The changed sum order can affect which path is taken.
+A leaf of up to 96 observations has at most 24 lane additions, two horizontal levels and three scalar leftovers. Recursive splits round the left child size down to a multiple of 16. The larger child is at most n/2+16, so after 58 levels even size_t maximum is below 97. This stays within the scalar budget of 96 addition steps per path. The clustered recalculation, sign checks, directed MPFR escalation and faithful fallback are unchanged. The changed sum order can affect which route decides.
 
 ## Validation record
 
-The milestone rerun checked all 13,937 archived ranges, 11,331 sampled reference decisions, 30,132 C shape comparisons, 108 raw reference fits, 159 C fits, nine forced-fallback cases, and 1,001 scalar plus 1,001 AVX2 comparisons with the MPFR-only path. Alignment and invalid-input tests passed. This rerun audited archived counts rather than repeating the full sweep. Local tag gamma-v0.1.0 records this state. See [CLAIMS.md](CLAIMS.md#differential-tests) for the other differential tests.
+[CLAIMS.md](CLAIMS.md#differential-tests) lists the differential tests and their results. Local tag gamma-v0.1.0 records the state before the three-library split.

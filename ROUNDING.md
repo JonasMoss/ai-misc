@@ -1,6 +1,6 @@
 # Correct rounding, exact ties and two conditional termination proofs
 
-These are mathematical arguments for [the strict reference](reference/strict.py). They are not machine-checked proofs of the C code. Inputs are finite nonconstant arrays of positive binary32 observations, strictly below 1 for Beta. The statements about exact estimates refer to the mathematical MLE, before rounding. All logarithms of positive numbers are real.
+These are mathematical arguments for [the strict reference](verify/reference/strict.py). They are not machine-checked proofs of the C code. Inputs are finite nonconstant arrays of positive binary32 observations, strictly below 1 for Beta. The statements about exact estimates refer to the mathematical MLE, before rounding. All logarithms of positive numbers are real.
 
 ## What is conditional?
 
@@ -80,10 +80,10 @@ There are only finitely many required outer decisions. Thus in the idealized arb
 
 ## Run
 
-From reference/ with python-flint installed:
+From verify/reference/ with python-flint installed:
 
     from strict import nearest
     nearest([0x3f800000, 0x40800000], 'gamma', max_bits=2048)
     nearest([0x3e800000, 0x3f400000], 'beta', max_bits=2048)
 
-Each returns a tuple of output bit patterns and the precision used. Gamma output order is shape, rate, scale. Beta order is alpha, beta. Run python reference/test_strict.py from the repository root for the regression cases.
+Each returns a tuple of output bit patterns and the precision used. Gamma output order is shape, rate, scale. Beta order is alpha, beta. Run python verify/reference/test_strict.py from the repository root for the regression cases.
