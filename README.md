@@ -42,9 +42,9 @@ To rerun the parallel scan on Windows, use python reference/scan_all.py. It reus
 ## Other experiments
 
 - [Beta](reference/beta32.py) takes exact binary32 negative means of log x and log(1-x). The two opposite corners of a box must give strict opposite score signs in both coordinates. Each score increases with the other parameter, so the scores point inward along all faces. Strict concavity gives uniqueness. Both coordinate intervals must fit inside their rounding cells. The prototype may fail to resolve difficult inputs.
-- [Gamma](lean/gamma/README.md) and [Cauchy](lean/cauchy/README.md) take raw observations and produce Lean arithmetic certificates for absolute error bounds. Their analytic implications are hand proofs. These experiments are separate from the binary32 scan.
+- [Gamma](lean/gamma/README.md) takes raw observations and produces a Lean arithmetic certificate for an absolute error bound. Its analytic implications are hand proofs. This experiment is separate from the binary32 scan.
 
-With Lean 4.37.1 on PATH, run python lean/gamma/test_gamma.py and python lean/cauchy/test_mle.py.
+With Lean 4.37.1 on PATH, run python lean/gamma/test_gamma.py.
 
 ## Experimental C implementation
 
