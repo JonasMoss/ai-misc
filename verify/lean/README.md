@@ -11,8 +11,10 @@ The first command downloads Mathlib's prebuilt files (about 7 GB under .lake). T
 | --- | --- | --- |
 | [CrMle/Format.lean](CrMle/Format.lean) | Binary formats from their fields, word values, midpoints, round to nearest even and faithful rounding of reals, and the sign certificates | [M6](../../CLAIMS.md#mathematics), the `decode` formulas of M13 |
 | [CrMle/Locate.lean](CrMle/Locate.lean) | The rounding-cell search of `src/common/search.h`, transcribed, and its soundness for any correct sign oracle | [M13](../../CLAIMS.md#mathematics) |
+| [CrMle/Digamma.lean](CrMle/Digamma.lean) | ψ as the derivative of log Γ, its recurrence and secant bounds, and G = log - ψ: strictly decreasing, positive, tending to 0, onto (0, ∞) | Part of M1 |
+| [CrMle/GammaModel.lean](CrMle/GammaModel.lean) | Gamma likelihood, profile, MLE existence and uniqueness, no MLE for constant samples, the shape, rate and scale sign tests and their searches | [M1, M2](../../CLAIMS.md#mathematics) |
 | [gamma](gamma/README.md) | Gamma MLE prototype with a rational arithmetic certificate | R4 |
 
 Read the definitions in Format.lean before the theorems: `val`, `mid`, `IsRNE` and `Faithful` are what the theorems are about. `binary16`, `binary32` and `binary64` are checked against the +∞ encodings in `src/common/ieee.h`.
 
-Lean covers mathematics, not the binaries. The sign oracles of the C code (directed MPFR enclosures and the binary64 filters) are assumed correct when they answer nonzero; that is the hand error budget in [FORMATS](../../FORMATS.md). The models themselves (M1 to M5) are next.
+Lean covers mathematics, not the binaries. The sign oracles of the C code (directed MPFR enclosures and the binary64 filters) are assumed correct when they answer nonzero; that is the hand error budget in [FORMATS](../../FORMATS.md). The Beta model (M3 to M5) is next.

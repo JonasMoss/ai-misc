@@ -132,4 +132,30 @@ theorem locate_decisive {sign : ℕ → Bool → ℤ} {last : Bool}
   · exact absurd (le_antisymm (not_lt.mp h1) (not_lt.mp h2)) (hdec _)
   · exact ⟨l, rfl⟩
 
+/-- An oracle that reports the sign of a strictly decreasing residual with
+root `x` is sound: a positive residual at a point means the point is below
+`x`, a negative one that it is above. Points at or below zero (word 0) need
+no residual, since `x > 0`; a negative answer there is excluded. -/
+theorem signSound_of_residual {r : ℝ → ℝ} {x : ℝ} {sign : ℕ → Bool → ℤ}
+    (hr : StrictAntiOn r (Set.Ioi 0)) (hx : 0 < x) (hroot : r x = 0)
+    (hpos : ∀ k m, 0 < sign k m → 0 < f.point k m → 0 < r (f.point k m))
+    (hneg : ∀ k m, sign k m < 0 → 0 < f.point k m ∧ r (f.point k m) < 0) :
+    f.SignSound x sign := by
+  intro k m
+  constructor
+  · intro hs
+    by_cases hp : 0 < f.point k m
+    · have h := hpos k m hs hp
+      by_contra hle; rw [not_lt] at hle
+      have : r (f.point k m) ≤ r x :=
+        hr.antitoneOn (show x ∈ Set.Ioi 0 from hx) (show f.point k m ∈ Set.Ioi 0 from hp) hle
+      linarith
+    · linarith [not_lt.mp hp]
+  · intro hs
+    obtain ⟨hp, h⟩ := hneg k m hs
+    by_contra hle; rw [not_lt] at hle
+    have : r x ≤ r (f.point k m) :=
+      hr.antitoneOn (show f.point k m ∈ Set.Ioi 0 from hp) (show x ∈ Set.Ioi 0 from hx) hle
+    linarith
+
 end CrMle.Format

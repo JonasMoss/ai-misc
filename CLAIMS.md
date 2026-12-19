@@ -45,8 +45,8 @@ They are used for exactly one purpose: termination of a search that refuses to s
 
 | ID | Claim | Status | Evidence |
 | --- | --- | --- | --- |
-| M1 | Gamma, positive nonconstant data: the MLE exists and is unique; the shape is the root of G(a) = log a - digamma(a) = d, G is strictly decreasing, rate = shape/mean. A constant sample has no finite MLE | Hand | [GAMMA](GAMMA.md#model) |
-| M2 | Gamma sign tests: at a boundary b, shape > b iff G(b) > d, rate > b iff G(b m) > d, scale > b iff d > G(m/b) | Hand | [GAMMA](GAMMA.md#sign-tests) |
+| M1 | Gamma, positive nonconstant data: the MLE exists and is unique; the shape is the root of G(a) = log a - digamma(a) = d, G is strictly decreasing, rate = shape/mean. A constant sample has no finite MLE | Lean: `existsUnique_mle`, `isMLE_iff`, `not_isMLE_of_const`, `G_strictAntiOn`, `exists_G_eq` | [GammaModel.lean](verify/lean/CrMle/GammaModel.lean), [Digamma.lean](verify/lean/CrMle/Digamma.lean) |
+| M2 | Gamma sign tests: at a boundary b, shape > b iff G(b) > d, rate > b iff G(b m) > d, scale > b iff d > G(m/b). Combined with M13: an oracle that reports these tests correctly drives the search to the nearest-even (or, on the last pass, a faithful) shape, rate and scale in any binary format | Lean: `shape_gt_iff`, `rate_gt_iff`, `scale_gt_iff`, `locate_shape`, `locate_rate`, `locate_scale` | [GammaModel.lean](verify/lean/CrMle/GammaModel.lean) |
 | M3 | Beta, nonconstant data in (0,1): the log likelihood is strictly concave, and the MLE exists and is unique | Hand | [concavity](BETA.md#rounding-argument), [existence](BETA.md#fallback-sign-test) |
 | M4 | Beta rectangle certificate: strictly positive scores at the lower-left corner and strictly negative at the upper-right corner enclose the MLE | Hand | [BETA](BETA.md#rounding-argument) |
 | M5 | Beta coordinate sign test: with one shape fixed at x and the other equalizing the scores, the common score S satisfies S'(x) = -det(I)/B < 0 | Hand | [BETA](BETA.md#fallback-sign-test) |
@@ -102,7 +102,7 @@ Measurements are in [BENCH](BENCH.md). They carry no correctness claims.
 
 ## Not claimed
 
-- No Lean proof of any special-function bound, of either model (M1 to M5) or of any C code. Lean covers the rounding layer and the search (M6, M13) and checks rational inequalities for R4. That the C oracles answer correctly is a hand argument about directed MPFR rounding and error budgets, and that the C search matches its Lean transcription is checked by reading.
+- No Lean proof of the Beta model (M3 to M5), of any numerical enclosure (the digamma series and asymptotic error bounds the C oracles use, S1's tails) or of any C code. Lean covers the Gamma model and its sign tests (M1, M2), the rounding layer and the search (M6, M13), and checks rational inequalities for R4. That the C oracles answer correctly is a hand argument about directed MPFR rounding and error budgets, and that the C search matches its Lean transcription is checked by reading.
 - Raw-data fits are not claimed to be nearest for every input. A clear flag is possible in principle, and the tie test builds produce them on purpose.
 - No exhaustive test of raw data. Raw arrays have no finite input domain.
 - No claim for builds, compilers or platforms other than the tested Windows x64 builds.

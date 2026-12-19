@@ -22,6 +22,8 @@ Write a for the exact solution of G(a)=d. At a positive rounding boundary b the 
 
 These tests follow from strict decrease of G.
 
+The model, the MLE's existence and uniqueness, the constant case and these sign tests are proved in Lean ([M1, M2](CLAIMS.md#mathematics)), with ψ defined as the derivative of log Γ. The Lean proof of strict decrease avoids the series for ψ′: log-convexity of Γ gives log(a-1) ≤ ψ(a) ≤ log a, so G(a+n) tends to 0, and the recurrence ψ(a+1) = ψ(a) + 1/a then writes G(a) as the sum over m ≥ 0 of 1/(a+m) - log(1 + 1/(a+m)), each term strictly decreasing. The proof of no MLE for a constant sample uses G > 0 instead of Stirling's formula. The bounds 1/(2a) < G(a) < 1/a are not needed there.
+
 ## Interval reference from observations
 
     python verify/reference/gamma_fit.py 0x3f800000 0x40800000

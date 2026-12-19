@@ -26,7 +26,7 @@ Finish this section before new features, optimizations or inference work.
 - [ ] Formalize in this order, each step usable on its own:
   1. [x] Rounding layer for IEEE binary formats with ties to even. Strict signs of a strictly monotone residual at both midpoints of a cell imply nearest rounding. Strict signs at the two cell endpoints imply faithful rounding. Include zero, subnormals and the overflow threshold. Done, with the C search transcribed and proved sound against any correct sign oracle.
   2. The reciprocal tail argument for the binary32 shape function. It is self-contained and covers 1,224,736,768 inputs.
-  3. Gamma model: profile reduction, strict decrease of log - digamma, the shape, rate and scale sign tests, existence, uniqueness and no MLE for constant samples.
+  3. [x] Gamma model: profile reduction, strict decrease of log - digamma, the shape, rate and scale sign tests, existence, uniqueness and no MLE for constant samples. Done, connected to the search for every binary format.
   4. Beta model: strict concavity, existence, the inward-score rectangle certificate and S'(x) = -det(I)/B < 0 for the fallback.
   5. Enclosure lemmas used by the checks: Binet bounds, logarithm series tails and digamma error bounds. Mathlib may lack parts of digamma theory.
   6. Faithful fallback separation bounds for Gamma and Beta.
