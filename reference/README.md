@@ -26,7 +26,7 @@ Also G(x)<1/x by the recurrence and ψ(x+1)>log x (integrate log against the Gam
 * For d ≤ 2^-51 put r=1/(2d). Substituting r+1 in the upper bound gives G(r+1)<d. Thus x-r<1 and (x-r)/r<2^-50.
 * For d ≥ 2^58 put r=1/d. By recurrence G(x)=1/x+log x-ψ(1+x), and ψ(1+x)<ψ(2)<1. Since x>1/(2d), (r-x)/r < (log(2d)+1)/d < 2^-50 (the bound decreases with d).
 
-Neither interval can include any rounding boundary. Write r=2^k/M with positive integer M<2^24. Every positive binary32 midpoint including the overflow threshold is B=N·2^j with odd 1<N<2^25. The first midpoint at zero is far below r (r>2^-128). Equality is impossible because N has an odd factor. If j>k then B≥2r. Otherwise |B-r|≥2^j/M, hence |B-r|/r≥B/(Nr)>2^-50 whenever B≥r/2. More distant boundaries are irrelevant. The code rounds r using integer division and remainder.
+Neither interval can include any rounding boundary. Write r=2^k/M with positive integer M<2^24. Every positive binary32 midpoint including the overflow threshold is B=N·2^j with odd 1<N<2^25. The first midpoint at zero is far below r (r>2^-128). If j>k then B≥3·2^(k+1)>2r. Otherwise B-r=2^j(NM-2^(k-j))/M, and NM is not a power of two because N>1 is odd, so |B-r|≥2^j/M. Hence |B-r|/r≥2^(j-k)=B/(NMr)≥1/(2NM)>2^-50 whenever B≥r/2, since NM<2^49. Boundaries with B<r/2 are farther than r/2. So every boundary is more than 2^-50 r from r, while the solution is closer. The code rounds r using integer division and remainder.
 
 The argument covers 1,224,736,768 inputs analytically. The remaining 914,358,271 were scanned (see ../results). This is a numerical reference relying on Arb and the implementation, not a Lean proof. Tests recheck sampled outputs using the same Arb library at 320 bits.
 
