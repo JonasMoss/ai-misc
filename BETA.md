@@ -46,9 +46,11 @@ Each coordinate interval must lie strictly inside a single rounding cell of the 
 
 The rectangle is a box (a, b) ± 2^-j (1/A, 1/B) around the Newton iterate, with A = ψ'(a), B = ψ'(b), C = ψ'(a+b) and j from 13 in steps of 16 while j + 24 is below the pass precision. The shape matters: near the MLE the scores at the lower corner are about (A-C) r_a - C r_b and (B-C) r_b - C r_a for radii r_a, r_b, and both are positive exactly when C/(A-C) < r_a/r_b < (B-C)/C. With r_a/r_b = B/A both inequalities reduce to AB > C(A+B), which is det(I) > 0. The whole rounding cell, by contrast, fails when the cell is thin across the correlation of the two estimates, and did on ordinary samples. If no box passes within a few Newton steps, the pass goes on to the coordinate search.
 
+The model facts of this section and the next are proved in Lean ([M3 to M5](CLAIMS.md#mathematics)), by a different route in two places. Strict concavity comes from log-convexity of B instead of the covariance matrix. Cauchy–Schwarz on the Beta integral gives B(midpoint)² < B(p) B(q), with equality only if t^α (1-t)^β is constant on (0,1), which forces α = β = 0. No trigamma is needed. Existence comes from a rectangle. When exp(L) + exp(M) < 1, both scores are positive at (ε, ε) for small ε, since ψ(2ε) - ψ(ε) ≥ 1/(2ε). They are negative at R(u, 1-u) for large R and any u strictly between exp(L) and 1 - exp(M), since log(t-1) ≤ ψ(t) ≤ log t. The maximum over the closed rectangle cannot lie on its boundary, so it is a stationary point and, by concavity, the MLE.
+
 ## Validation
 
-[Tests](verify/tests/test_beta_c.py) compare output bits with a [640-bit Arb implementation](verify/reference/beta_fit.py) using library trigamma, log1p and an inverse-information rectangle. Both implementations rely on the same mathematical argument. All 78 fixtures matched, including tight clusters and the two smallest positive subnormals, where the second parameter overflows. Reflection and reversal passed on the example sample. Six invalid or constant samples were refused without writing the output, and so were three invalid widths. This is a hand analysis backed by tests, not a formal verification.
+[Tests](verify/tests/test_beta_c.py) compare output bits with a [640-bit Arb implementation](verify/reference/beta_fit.py) using library trigamma, log1p and an inverse-information rectangle. Both implementations rely on the same mathematical argument. All 78 fixtures matched, including tight clusters and the two smallest positive subnormals, where the second parameter overflows. Reflection and reversal passed on the example sample. Six invalid or constant samples were refused without writing the output, and so were three invalid widths. The arithmetic is a hand analysis backed by tests. The model facts it relies on are proved in Lean, the C code is not.
 
 ## Fallback sign test
 
@@ -61,6 +63,8 @@ is where the two scores agree. Their common value S(x) lies between F(x,y) and H
 Why this works: set A=psi'(x), B=psi'(y), C=psi'(x+y). The information matrix I has diagonal A-C, B-C and off-diagonal -C. Implicit differentiation gives y'=A/B and
 
     S'(x) = -det(I)/B < 0.
+
+The Lean proof of the sign test does not use S'. Suppose both scores are positive at (x, y) but alpha ≤ x. If beta ≤ y, the gradient inequality makes (x, y) a second maximizer, which uniqueness forbids. If beta > y, then F(alpha, beta) ≥ F(x, beta) > F(x, y) > 0, because F does not increase in its first argument (ψ is concave) and strictly increases in its second. This contradicts F(alpha, beta) = 0. The negative case and the tests for beta are symmetric. The derivative identity is still what the budget in the next section uses.
 
 The unique finite MLE is where S vanishes. Existence follows because exp(L)+exp(M)<1 by strict AM-GM for nonconstant data. Integrating the Beta normalizer over any fixed closed subinterval inside (exp(L),1-exp(M)) shows the log likelihood tends to minus infinity when x+y diverges. For bounded x+y the normalizer diverges if either shape tends to zero.
 

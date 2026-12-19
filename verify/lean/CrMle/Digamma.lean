@@ -213,4 +213,63 @@ theorem exists_G_eq {d : ℝ} (hd : 0 < d) : ∃ a, 0 < a ∧ G a = d := by
     (show -G x1 < -d by linarith) (show -d < -G x2 by linarith)
   exact ⟨a, by linarith [ha.1], by linarith⟩
 
+/-! ### Monotonicity and concavity of `psi` -/
+
+theorem psi_strictMonoOn : StrictMonoOn psi (Ioi 0) := by
+  intro x hx y hy hxy
+  have h1 := G_strictAntiOn hx hy hxy
+  have h2 := log_lt_log (mem_Ioi.mp hx) hxy
+  unfold G at h1; linarith
+
+theorem psi_add_nat {x : ℝ} (hx : 0 < x) (n : ℕ) :
+    psi (x + n) = psi x + ∑ k ∈ Finset.range n, 1 / (x + k) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ, ← add_assoc, ← ih]
+    push_cast
+    rw [← add_assoc, psi_add_one (by positivity)]
+
+theorem tendsto_psi {x : ℝ} (hx : 0 < x) :
+    Tendsto (fun n : ℕ => log (x + n) - ∑ k ∈ Finset.range n, 1 / (x + k)) atTop
+      (𝓝 (psi x)) := by
+  have := (tendsto_G_add_nat hx).add_const (psi x)
+  rw [zero_add] at this
+  refine this.congr fun n => ?_
+  unfold G; rw [psi_add_nat hx]; ring
+
+/-- `psi (a + b) - psi a` is antitone in `a` (concavity of `psi`), by passing the
+same inequality for `log (x + n) - ∑ 1 / (x + k)` to the limit. -/
+theorem psi_incr_anti {a a' b : ℝ} (ha : 0 < a) (haa : a ≤ a') (hb : 0 ≤ b) :
+    psi (a' + b) - psi a' ≤ psi (a + b) - psi a := by
+  have ha' : 0 < a' := by linarith
+  refine le_of_tendsto_of_tendsto' ((tendsto_psi (by positivity : 0 < a' + b)).sub
+    (tendsto_psi ha')) ((tendsto_psi (by positivity : 0 < a + b)).sub (tendsto_psi ha))
+    fun n => ?_
+  have hn : (0 : ℝ) ≤ n := n.cast_nonneg
+  have hlog : log (a' + b + n) - log (a' + n) ≤ log (a + b + n) - log (a + n) := by
+    rw [← log_div (by positivity) (by positivity), ← log_div (by positivity) (by positivity)]
+    apply log_le_log (by positivity)
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith
+  have hsum : ∑ k ∈ Finset.range n, (1 / (a' + k) - 1 / (a' + b + k)) ≤
+      ∑ k ∈ Finset.range n, (1 / (a + k) - 1 / (a + b + k)) := by
+    refine Finset.sum_le_sum fun k _ => ?_
+    have hk : (0 : ℝ) ≤ k := k.cast_nonneg
+    have e : ∀ c : ℝ, 0 < c → 1 / (c + k) - 1 / (c + b + k) = b / ((c + k) * (c + b + k)) :=
+      fun c hc => by field_simp; ring
+    rw [e a' ha', e a ha]
+    gcongr
+  rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib] at hsum
+  linarith
+
+theorem psi_incr_ge {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
+    1 / a - 1 / (a + b) ≤ psi (a + b) - psi a := by
+  have h1 := psi_add_one ha
+  have h2 := psi_add_one (add_pos ha hb)
+  have h3 : psi (a + 1) ≤ psi (a + b + 1) :=
+    psi_strictMonoOn.monotoneOn (mem_Ioi.mpr (by positivity)) (mem_Ioi.mpr (by positivity))
+      (by linarith)
+  linarith
+
 end CrMle

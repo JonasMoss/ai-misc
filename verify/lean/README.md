@@ -13,8 +13,10 @@ The first command downloads Mathlib's prebuilt files (about 7 GB under .lake). T
 | [CrMle/Locate.lean](CrMle/Locate.lean) | The rounding-cell search of `src/common/search.h`, transcribed, and its soundness for any correct sign oracle | [M13](../../CLAIMS.md#mathematics) |
 | [CrMle/Digamma.lean](CrMle/Digamma.lean) | ψ as the derivative of log Γ, its recurrence and secant bounds, and G = log - ψ: strictly decreasing, positive, tending to 0, onto (0, ∞) | Part of M1 |
 | [CrMle/GammaModel.lean](CrMle/GammaModel.lean) | Gamma likelihood, profile, MLE existence and uniqueness, no MLE for constant samples, the shape, rate and scale sign tests and their searches | [M1, M2](../../CLAIMS.md#mathematics) |
+| [CrMle/BetaInt.lean](CrMle/BetaInt.lean) | The Beta integral, Γ(a) Γ(b) = Γ(a+b) B(a, b), and strict midpoint log-convexity of B by Cauchy–Schwarz | Part of M3 |
+| [CrMle/BetaModel.lean](CrMle/BetaModel.lean) | Beta likelihood: strict concavity, existence and uniqueness of the MLE, the rectangle certificate, the coordinate sign tests and their searches | [M3, M4, M5](../../CLAIMS.md#mathematics) |
 | [gamma](gamma/README.md) | Gamma MLE prototype with a rational arithmetic certificate | R4 |
 
 Read the definitions in Format.lean before the theorems: `val`, `mid`, `IsRNE` and `Faithful` are what the theorems are about. `binary16`, `binary32` and `binary64` are checked against the +∞ encodings in `src/common/ieee.h`.
 
-Lean covers mathematics, not the binaries. The sign oracles of the C code (directed MPFR enclosures and the binary64 filters) are assumed correct when they answer nonzero; that is the hand error budget in [FORMATS](../../FORMATS.md). The Beta model (M3 to M5) is next.
+Lean covers mathematics, not the binaries. The sign oracles of the C code (directed MPFR enclosures and the binary64 filters) are assumed correct when they answer nonzero; that is the hand error budget in [FORMATS](../../FORMATS.md). Not covered: the numerical enclosures behind the oracles, the fallback separation budgets and the tie results.
