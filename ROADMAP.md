@@ -1,5 +1,39 @@
 # Precision roadmap
 
+## Priority 1: cleanup
+
+Finish this section before new features, optimizations or inference work.
+
+### Scope
+
+- [x] The model set is Gamma and Beta. The Cauchy prototype was removed: it is a location-scale model, not an exponential family, has no fixed-size sufficient statistic and no unique MLE when half or more of the observations coincide, so it would need its own contracts and tie analysis.
+
+### Claims
+
+- [ ] Keep one claims register. For each claim give the exact scope (model, input and output formats, entry point, build) and its status: Lean theorem, hand proof, conditional on a named hypothesis, exhaustive computation trusting a named library, differential test, or measurement. Link to the evidence. Other documents link to the register instead of restating claims.
+- [ ] Use the same contract names everywhere: supplied statistic versus raw data, strict versus rounded interface, nearest versus faithful.
+- [ ] State hypotheses G and B once. Name the results that use them, which today is only termination of the strict search. Name the results that do not: every nearest certificate and the faithful fallback.
+- [ ] Fix known errata. In the tail argument of reference/README.md the bound |B-r|/r ≥ B/(Nr) is false, for example M=3, r=1/3, B=3/8. The valid bound is |B-r|/r ≥ 2^(j-k) = B/(NMr) ≥ 1/(2MN) > 2^-50 whenever B ≥ r/2, so the conclusion stands.
+- [ ] Merge overlapping material in README, GAMMA, FIT, BETA, MIXED, ROUNDING, BENCH and MIXED_BENCH. Each argument appears once.
+- [ ] Add an independent differential test that shares no code with MPFR or Arb. A pure Python Decimal reference with its own digamma, trigamma and binary search found no mismatch over about 133,000 rounded outputs, including near-ties within 5e-8 ulp of a midpoint. Check it in with fixed seeds.
+
+### Lean
+
+Today the Lean files only evaluate a rational Bool check by kernel reduction. The implication from a passing check to an enclosure of the MLE, the special-function bounds and all rounding arguments are hand proofs. There is no Mathlib dependency.
+
+- [ ] Move to Mathlib. Hypotheses, including Baker's theorems where used, enter as explicit premises of theorems, never as axiom declarations.
+- [ ] Formalize in this order, each step usable on its own:
+  1. Rounding layer for IEEE binary formats with ties to even. Strict signs of a strictly monotone residual at both midpoints of a cell imply nearest rounding. Strict signs at the two cell endpoints imply faithful rounding. Include zero, subnormals and the overflow threshold.
+  2. The reciprocal tail argument for the binary32 shape function. It is self-contained and covers 1,224,736,768 inputs.
+  3. Gamma model: profile reduction, strict decrease of log - digamma, the shape, rate and scale sign tests, existence, uniqueness and no MLE for constant samples.
+  4. Beta model: strict concavity, existence, the inward-score rectangle certificate and S'(x) = -det(I)/B < 0 for the fallback.
+  5. Enclosure lemmas used by the checks: Binet bounds, logarithm series tails and digamma error bounds. Mathlib may lack parts of digamma theory.
+  6. Faithful fallback separation bounds for Gamma and Beta.
+  7. Tie results: the digamma lemma, the Gamma restriction and the Beta theorem, with Baker's results as premises, and termination of the strict search under G or B as premises.
+- [ ] State plainly that Lean covers mathematics, not the C binaries. Connecting the two by refinement proofs or verified extraction is a later decision. Until then differential tests link them.
+
+## Precision stages
+
 Work from the smallest finite domain to the widest data and hardest rounding cells. Every row concerns both Gamma and Beta raw fits unless marked shape only. Statistics refer to the exact supplied values, not the original decimal measurements.
 
 1. **binary16 to binary16**. Exhaust the Gamma shape function on positive finite gaps. Test subnormal, normal and overflow boundaries. Use the same rounding machinery for raw samples.
@@ -28,7 +62,6 @@ See [measurements and memory costs](MIXED_BENCH.md) for the first four items.
 - [ ] Reduce binary64 Beta fallback time for adjacent observations. Measure prediction failures separately from accumulation and try a higher-precision Newton correction before the full search. Retain directed corner checks.
 - [ ] Optimize binary64 input accumulation with exact sums and bounded logarithms, including nearly constant and extreme data.
 - [ ] Extend SIMD only after differential tests and a review of the new error budgets.
-- [ ] Mechanize the rounding and separation arguments, then connect them to the concrete implementations.
 - [ ] Consider bfloat16 separately after the IEEE paths are stable.
 
 ## Exploratory research questions
@@ -43,17 +76,37 @@ Gamma shape looks like a useful first experiment. With d = log(mean(x)) - mean(l
 |---|---|
 | One evaluation | Can we bound cancellation near the minimum and compute tiny tail probabilities directly even when cc rounds to one? |
 | Any finite grid | Can one fit serve a different number of queries on each call, with independent rounding status per point? Measure shared setup, per-point cost and the cost of revisiting raw data for tighter bounds. |
-| Between grid points | Can we prove branch monotonicity, enclose the minimum and bound every value between adjacent queries? Can adaptive subdivision guarantee a plotting tolerance over a specified domain? |
+| Between grid points | Can we enclose the minimum and bound every value between adjacent queries? Can adaptive subdivision guarantee a plotting tolerance over a specified domain? Branch monotonicity is settled: h''(a) = 1/a - trigamma(a) < 0, so D is strictly convex and every sublevel set is an interval. |
 | Inversion | Can we certify both endpoints at arbitrary confidence levels directly from the curve, including levels near zero and one? |
 | Related outputs | When does a signed root give a valid confidence distribution? Explore quantiles, densities, p-values and orientation under decreasing transformations. |
 
+Near the minimum, avoid subtracting h values. For any base point c > 0, h(c) - h(a) = B_lgamma(a, c) - B_xlogx(a, c) + (a - c) r(c), where r(c) = d - log(c) + digamma(c), B_f(a, c) = f(a) - f(c) - f'(c)(a - c) is a Bregman divergence and xlogx is x log x. At the exact MLE r vanishes, so D(a)/(2n) = B_lgamma(a, â) - B_xlogx(a, â) without cancellation. Basing D at a rounded MLE gives a value that is too small and can be negative near â. Use an enclosure of the exact MLE instead.
+
 A finite grid alone says nothing about interpolation error. An enclosure over a continuum and a proof of correct rounding for every representable query are different goals. Investigate exact zeros, midpoint ties, termination and faithful fallback separately for each output.
 
-For Gamma mean mu, try reusing the inverse shape equation with gap d + r - 1 - log(r), where r = mean(x)/mu. Carry an enclosure of the modified gap into the solve. Compare this with constrained fits for Beta mean and precision.
+For Gamma mean mu, try reusing the inverse shape equation with gap d + r - 1 - log(r), where r = mean(x)/mu. With mu fixed and the rate set to a/mu, the shape score is zero exactly when log(a) - digamma(a) equals this gap. Since r - 1 - log(r) ≥ 0, the modified gap is at least d and stays in the solver's domain. Evaluate r - 1 - log(r) without cancellation near r = 1. Carry an enclosure of the modified gap into the solve. Compare this with constrained fits for Beta mean and precision.
+
+### Exact intervals for the Gamma shape
+
+The Wilks set is approximate. In simulations with 4,000 samples per setting at shapes 0.5 and 2, its nominal 95% set covered the true shape about 90% of the time at n = 5, 93% at n = 10 and 94% at n = 20. An exact alternative exists.
+
+The gap d is scale invariant, so its law depends only on the shape a and n. Writing W = x/sum(x), W ~ Dirichlet(a, ..., a) and d = -log(n) - mean(log W). This Dirichlet family is a one-parameter exponential family in sum(log W), so it has monotone likelihood ratio, and d is stochastically decreasing in a. Hence C(a) = P_a(d ≤ d_obs) increases from 0 to 1 and is a confidence distribution. Because d is continuous, C(a_true) is exactly uniform. The equal-tailed set {α/2 ≤ C(a) ≤ 1 - α/2} has coverage exactly 1 - α for every n ≥ 2 and every rate. By Basu's theorem d is independent of the sample mean, which is complete sufficient for the rate at fixed shape. Conditioning on the nuisance statistic therefore changes nothing.
+
+The endpoints solve C(a) = α/2 and C(a) = 1 - α/2. Each is a monotone sign test at rounding boundaries, so the existing nearest and faithful machinery applies once C has certified enclosures.
+
+| Case | Evaluating C |
+|---|---|
+| n = 2 | With W ~ Beta(a, a), d = -log(4W(1-W))/2. Thus C(a) = 1 - 2 I_w(a, a), where w = (1 - sqrt(1 - exp(-2 d_obs)))/2 and I is the regularized incomplete beta function, which Arb can enclose. |
+| General n | No closed-form distribution function. The moment generating function is E exp(t d) = n^(-t) Gamma(na) Gamma(a - t/n)^n / (Gamma(na - t) Gamma(a)^n) for t < na. This needs certified inversion or integration. |
+| Fixed level, binary16 output | Tabulate certified enclosures of the quantiles of d at α/2 and 1 - α/2 for every output rounding boundary and every n ≤ N. Online checks then only compare the enclosure of d with table entries. Binary32 output would need certified interpolation instead. |
+
+Saddlepoint and chi-square approximations, such as 2na d tending to chi-square with n - 1 degrees of freedom as a grows, can propose rounding cells but cannot certify them.
+
+For Beta, conditioning on sum(log(1-x)) removes the second shape and gives an exact interval for the first. The conditional law lives on an (n-1)-dimensional surface, so evaluating it is an (n-1)-dimensional integral. Beta mean and precision are not natural parameters, so this route gives no exact interval for them.
 
 ### How far does the approach generalize?
 
-- **Parameterizations.** Explore Gamma mean, dispersion, coefficient of variation and log coordinates, plus Beta mean, precision and logit mean. Transform the underlying enclosure before rounding. Compare profile confidence sets under one-to-one transformations with Wald intervals constructed on different scales.
-- **Wald and sandwich inference.** Explore information matrices, standard errors, ordinary and transformed Wald curves and intervals. For IID Gamma and Beta, test whether sums and cross-products of the two canonical statistics suffice for robust covariance. Study cancellation and singular cases.
+- **Parameterizations.** Explore Gamma mean, dispersion, coefficient of variation and log coordinates, plus Beta mean, precision and logit mean. Transform the underlying enclosure before rounding. Compare profile confidence sets under one-to-one transformations with Wald intervals constructed on different scales. Dispersion 1/a, coefficient of variation 1/sqrt(a) and log a depend on the Gamma shape alone, so their profile sets are transformed shape sets. Only the Gamma mean and the Beta mean and precision need new solves.
+- **Wald and sandwich inference.** Explore information matrices, standard errors, ordinary and transformed Wald curves and intervals. For IID Gamma and Beta, sums and cross-products of the canonical statistics T, (log x, x) or (log x, log(1-x)), suffice for robust covariance. At the MLE the score equations make the fitted expectation of T equal mean(T), so the meat is the sum of (T_i - mean T)(T_i - mean T)^T, and the bread is the nonrandom information matrix. Gamma needs five sums. Study cancellation when forming the centered sums, and singular cases.
 - **Likelihood inference.** Compare score tests, likelihood ratios, profile intervals and Bartlett corrections. Specify each null hypothesis, nuisance treatment and calibration. Investigate higher-order and bootstrap curves separately, accounting for simulation uncertainty.
 - **Beyond two parameters.** Which arguments transfer to other exponential families? Distinguish transforming a fitted mean from fitting a regression with a log link. Study existence, rank and multivariate certification before generalizing to regression.
