@@ -96,7 +96,7 @@ All share the assumptions under Kinds of evidence. A set flag means nearest; eve
 | --- | --- | --- | --- |
 | D1 | [test_fit_c.py](verify/tests/test_fit_c.py), [test_beta_c.py](verify/tests/test_beta_c.py), [test_beta_profile.py](verify/tests/test_beta_profile.py), [test_mixed.py](verify/tests/test_mixed.py), [test_predict64.py](verify/tests/test_predict64.py) and the tie builds | N1 and N2 against the Arb references on fixtures in all nine pairs, including subnormals, overflow and forced faithful answers | All agree. The references share the MPFR and Arb family with the native code |
 | D3 | [test_fast.py](verify/tests/test_fast.py), [test_avx2.py](verify/tests/test_avx2.py), [test_beta_fast.py](verify/tests/test_beta_fast.py) | Product and AVX2 builds against the MPFR-only reference build: binary16 and binary32 data, every output width, alignment and vector tails | Identical words and masks |
-| D2 | [test_independent.py](verify/tests/test_independent.py) | N1 and N2, binary32 to binary32, product, AVX2 and reference builds, against a Decimal reference with its own digamma, trigamma and root finding, sharing no code with MPFR or Arb | Seeds 11 to 16, 1500 rounds each: no failure (see the script for counts) |
+| D2 | [test_independent.py](verify/tests/test_independent.py) | N1 and N2, binary32 to binary32, product, AVX2 and reference builds, against a Decimal reference with its own digamma, trigamma and root finding, sharing no code with MPFR or Arb | Seeds 11 to 16, 1500 rounds each, on the final build: 8,855 Gamma and 8,654 Beta samples, 131,619 nearest outputs, none faithful, closest midpoint margin 5.0e-9 ulp, no failure |
 
 Measurements are in [BENCH](BENCH.md). They carry no correctness claims.
 

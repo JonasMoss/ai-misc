@@ -1,10 +1,10 @@
 # Measurements
 
-Timings on one machine, a Windows x64 Core i7-12700. They carry no correctness claims; comparisons of output bits against references are noted where they were made. Build as in the [README](README.md#build).
+Timings on one machine: Windows x64, Core i7-12700, one thread, Zig 0.14.1 builds as in the [README](README.md#build). They carry no correctness claims. Where outputs were compared, that is said. Other desktop programs were running; one run made while another process was busy read up to 2.5 times slower and was discarded. Expect run-to-run variation of tens of percent on the smallest and the slowest rows.
 
 ## Gamma shape function
 
-Single-thread median elapsed times in ns per call on an i7-12700, seven batches of 262,144 consecutive inputs per starting point, including indirect call and output write:
+Median ns per call over seven batches of 262,144 consecutive binary32 inputs from each starting point, including the indirect call and the output write. Measured before the three-library split; the routine did not change, and `python verify/tests/test_c.py` reprints the last row (185 ns in the latest run).
 
 | First input bits | ns |
 | --- | ---: |
@@ -13,164 +13,119 @@ Single-thread median elapsed times in ns per call on an i7-12700, seven batches 
 | 0x3f800000 | 234.13 |
 | 0x50000000 | 229.68 |
 
-## Raw Gamma fit
+## Raw fits
 
-Windows x64, Core i7-12700, Zig 0.14.1, one thread, binary32 input arrays prebuilt in Python. Each time includes validation, all three estimates, rounding checks and ctypes dispatch. Array generation and Python conversion are excluded. The [baseline](verify/results/fit-baseline.json) is the original DLL at 1f8518d. The [optimized results](verify/results/fit-optimized.json) include output bytes for comparison. All 14 fixtures match byte for byte including the rounding flags.
+`python verify/bench/bench.py '' _avx2 _reference` times cr_gamma_fit and cr_beta_fit on 70 seeded fixtures in the product, AVX2 and MPFR-only reference builds. Inputs are packed outside timing. Each time includes validation, every estimate, rounding checks and ctypes dispatch, and is the median of seven batches (three for slow calls) after a warmup. All three builds returned identical words and nearest masks on every fixture; every row was nearest in every coordinate. [Raw results](verify/results/bench.json) include the words, masks and deciding precision.
 
-| Gamma observations | Original | Optimized | Ratio |
-|---:|---:|---:|---:|
-| 2 | 3.126 ms | 1.00 µs | 3132× |
-| 10 | 2.484 ms | 1.09 µs | 2275× |
-| 100 | 3.680 ms | 1.64 µs | 2245× |
-| 1,000 | 6.695 ms | 6.73 µs | 994× |
-| 10,000 | 34.45 ms | 58.0 µs | 594× |
-| 100,000 | 329.3 ms | 570 µs | 578× |
-| 1,000,000 | 3.114 s | 5.63 ms | 553× |
+Ordinary samples are Gamma(2.5, rate 0.8) and Beta(2, 5). Adjacent alternates the two encodings just below one, which forces MPFR. Cluster draws from the 2,000 encodings below one. Wide is log-uniform over most of the exponent range.
 
-These are repeated measurements of one deterministic Gamma(shape 2.5, scale 1.25) array per size. Medians of 7 batches or 3 for slow calls, after warmup. Ratios use unrounded medians. The smallest times are sensitive to call overhead.
+### Binary32 to binary32
 
-At n=10,000, log-uniform data took 58.8 µs and a tight random cluster took 133 µs. Alternating 1 and the next float hit the MPFR path, taking 807 µs versus 34.05 ms originally. At n=10 this last case was slightly slower (674 versus 654 µs).
+| n | Gamma | Gamma AVX2 | Gamma MPFR only | Beta | Beta AVX2 | Beta MPFR only |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 1.00 µs | 1.02 µs | 2.29 ms | 0.99 µs | 0.98 µs | 80 ms |
+| 10 | 1.04 µs | 1.02 µs | 3.95 ms | 1.25 µs | 1.26 µs | 119 ms |
+| 100 | 1.56 µs | 1.24 µs | 3.94 ms | 1.69 µs | 1.41 µs | 113 ms |
+| 1,000 | 6.60 µs | 2.95 µs | 6.11 ms | 7.56 µs | 4.23 µs | 125 ms |
+| 10,000 | 58.9 µs | 20.3 µs | 25.1 ms | 66.5 µs | 32.6 µs | 163 ms |
+| 100,000 | 552 µs | 193 µs | 216 ms | 680 µs | 334 µs | 559 ms |
+| 1,000,000 | 5.76 ms | 1.98 ms | 2.12 s | 6.51 ms | 3.27 ms | 4.50 s |
 
-### Fresh datasets
+The MPFR-only build skips the binary64 filters and, for Beta, the rectangle certificate (see [FORMATS](FORMATS.md#test-builds)); it is a control, not a product. Its Beta times show what the rectangle saves.
 
-[Latency run](verify/results/fit-latency.json) times a single call on each independently generated sample. All nearest masks were 7. Slow calls affect the average. Timing alone does not identify which calls used MPFR.
+| Sample | n | Gamma | Gamma AVX2 | Beta | Beta AVX2 | Path |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Adjacent | 10 | 762 µs | 741 µs | 73.8 µs | 74.7 µs | MPFR, 160 bits |
+| Adjacent | 1,000 | 764 µs | 743 µs | 88.5 µs | 86.2 µs | MPFR, 160 bits |
+| Adjacent | 10,000 | 917 µs | 887 µs | 189 µs | 144 µs | MPFR, 160 bits |
+| Cluster | 1,000 | 13.4 µs | 9.85 µs | 7.61 ms | 7.57 ms | Gamma filter, Beta MPFR |
+| Cluster | 10,000 | 131 µs | 93.4 µs | 64.9 ms | 63.7 ms | Gamma filter, Beta MPFR |
+| Wide | 10,000 | 57.0 µs | 20.1 µs | 68.3 µs | 33.8 µs | Filter |
 
-| n | Samples | Median | Mean | p99 | Maximum |
-|---:|---:|---:|---:|---:|---:|
-| 10 | 5,000 | 1.2 µs | 14.1 µs | 3.5 µs | 3.75 ms |
-| 1,000 | 2,000 | 7.1 µs | 18.2 µs | 15.6 µs | 5.75 ms |
-| 10,000 | 500 | 58.6 µs | 60.2 µs | 90.7 µs | 213 µs |
+The Beta clusters (alpha near 30,000, beta near 1.8) are not decided by the binary64 filter and are settled in MPFR at 160 bits. A fixture cannot measure how often real data take MPFR.
 
-### Reproduce
+### Formats
 
-Run from the repository root:
+The product build on ordinary samples, every input and output width. Binary64 output always takes MPFR. Binary64 input always takes MPFR, with one directed logarithm per distinct value.
 
-    python tools/test_fit_c.py
-    python tools/test_fast.py
-    python tools/bench_fit.py fit
-    python tools/bench_fit.py mpfr_only
-    python tools/bench_latency.py
+| In → out | Gamma, n = 128 | Gamma, n = 100,000 | Beta, n = 128 | Beta, n = 100,000 |
+| --- | ---: | ---: | ---: | ---: |
+| 16 → 16 | 1.72 µs | 573 µs | 1.93 µs | 695 µs |
+| 16 → 32 | 1.71 µs | 582 µs | 1.88 µs | 675 µs |
+| 16 → 64 | 575 µs | 13.3 ms | 1.83 ms | 26.0 ms |
+| 32 → 16 | 1.78 µs | 583 µs | 1.94 µs | 667 µs |
+| 32 → 32 | see above | 552 µs | see above | 680 µs |
+| 32 → 64 | 587 µs | 214 ms | 1.68 ms | 433 ms |
+| 64 → 16 | 2.23 ms | 215 ms | 1.84 ms | 441 ms |
+| 64 → 32 | 4.09 ms | 219 ms | 1.70 ms | 439 ms |
+| 64 → 64 | 8.08 ms | 219 ms | 1.76 ms | 439 ms |
 
-The mpfr_only variant includes the new grouped log accumulator. To reproduce the historical baseline build 1f8518d in a separate checkout and copy its fit.dll to build/baseline.dll before running python tools/bench_fit.py baseline. The latency script updates the tracked latency file.
+Binary16 to binary64 at n = 100,000 is fast only because a binary16 sample has at most 31,743 distinct positive values, counted exactly in one pass. Before the split, a 2.1 MB table of bounded binary16 logarithms did the same job in 0.49 ms for Gamma and 0.39 ms for Beta; the table was dropped with the restructure. Binary32 data with binary64 output cost one 160-bit MPFR logarithm per distinct value, the open item in the [roadmap](ROADMAP.md).
 
-### Paired native C comparison
+Hard cases: adjacent binary16 and binary32 samples with binary64 output took 53 µs and 1.63 ms for Gamma, 78 µs and 59 µs for Beta (n = 1,000). Gamma on the two smallest positive doubles took 6.0 ms at 160 bits. Beta on the same pair needed 2304 bits and took between 1.5 and 2.9 s across the three builds in one run.
 
-Run tools/build_classical.ps1 with the Zig path, then python tools/compare_nr.py with the reference dependencies installed. See [C source](verify/tests/classical.c) and [raw results](verify/results/classical.json). Both Newton variants use double work variables and Windows UCRT log. They start at mean squared divided by the population variance, and apply up to 64 profile Newton steps with relative step tolerance 1e-12, halving the current shape if a proposal is nonpositive. Rate and scale are formed before conversion to binary32. The stable variant recomputes the variance and log gap around the mean when the gap is below 0.01 or the variance is nonpositive. Neither Newton variant provides a rounding guarantee.
+### Fresh samples
 
-Median per fit across nine batches on one fixed Gamma sample per size, with rotating order and both loops and fits in C. Python generates samples and times batches. Unlike the earlier benchmark there is no ctypes dispatch per individual fit. All three output bit patterns matched across algorithms for each timing fixture.
+`python verify/bench/bench.py --latency` times one call per independently drawn binary32 sample, product build. Every call was nearest in every coordinate. Slow calls move the mean; timing alone does not say which calls used MPFR. [Raw results](verify/results/latency.json).
 
-| n | Classical NR | Stable NR | Certified |
-|---:|---:|---:|---:|
-| 2 | 215 ns | 209 ns | 383 ns |
-| 10 | 304 ns | 318 ns | 421 ns |
-| 100 | 545 ns | 561 ns | 961 ns |
-| 1,000 | 4.00 µs | 4.06 µs | 6.02 µs |
-| 10,000 | 40.7 µs | 40.8 µs | 59.1 µs |
-| 100,000 | 400 µs | 398 µs | 564 µs |
-| 1,000,000 | 4.00 ms | 4.05 ms | 5.61 ms |
+| Model | n | Samples | Median | Mean | p99 | Maximum |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Gamma | 10 | 5,000 | 1.2 µs | 18.0 µs | 2.7 µs | 4.18 ms |
+| Gamma | 1,000 | 2,000 | 7.0 µs | 19.7 µs | 16.7 µs | 6.62 ms |
+| Gamma | 10,000 | 500 | 60.8 µs | 63.6 µs | 116 µs | 223 µs |
+| Beta | 10 | 5,000 | 1.5 µs | 4.0 µs | 2.2 µs | 1.95 ms |
+| Beta | 1,000 | 2,000 | 8.5 µs | 9.4 µs | 20.0 µs | 147 µs |
+| Beta | 10,000 | 500 | 86.4 µs | 88.9 µs | 157 µs | 226 µs |
 
-Separate accuracy samples use 200 arrays per group, lengths 2, 5, 10, 32 and 100. Each cell counts failures / completed fits with any parameter differing from the Arb reference. Wide means log-uniform across exponents -120 to 120. Tight means sampled from 2,000 consecutive floats starting at one. Adjacent alternates two neighboring positive normal floats. These stress groups are deliberately oversampled.
+## Against Newton's method
 
-| Data | Classical NR | Stable NR | Certified |
-|---|---:|---:|---:|
-| Gamma | 0 / 1 | 0 / 0 | 0 / 0 |
-| Wide | 0 / 0 | 0 / 0 | 0 / 0 |
-| Tight | 0 / 76 | 0 / 0 | 0 / 0 |
-| Adjacent | 125 / 75 | 0 / 10 | 0 / 0 |
+These compare implementations, not an advantage inherent to certification: the Newton fits use scalar Windows log and no vector code. Loops and fits run in C; Python only generates samples and times batches. Build the baselines with `verify/bench/build_classical.ps1` and `build_classical_beta.ps1` (pass the Zig path), then run the scripts named below.
 
-Arrays in the JSON use shape, rate, scale order. Distances count representable binary32 steps. All ten stable discrepancies were one step in rate. No timing claim about the stress groups follows from the fixed Gamma timings.
+### Gamma
 
-### AVX2 vs scalar (same-run comparison)
+[classical.c](verify/bench/classical.c) has two binary32-to-binary32 Newton fits in double: classical, and stable, which recomputes the variance and log gap around the mean when the gap is below 0.01. Both start at mean squared over the population variance and take up to 64 profile Newton steps with relative tolerance 1e-12. Neither has a rounding guarantee.
 
-Use python tools/compare_nr.py --simd after building both fit and classical libraries. Twelve rotating-order native batches per fixture. [Raw results](verify/results/simd.json). All four algorithms returned identical output bits on these fixed timing samples. The two Newton methods here use scalar Windows log. This compares implementations, not an intrinsic advantage of certification.
+`python verify/bench/compare_nr.py --simd`: median per fit over twelve rotating batches on one fixed Gamma sample per size. All four returned identical words on these samples. [Raw results](verify/results/simd.json); [without AVX2](verify/results/classical.json).
 
-| n | Classical NR | Stable NR | Scalar certified | AVX2 certified |
-|---:|---:|---:|---:|---:|
-| 2 | 212 ns | 210 ns | 380 ns | 401 ns |
-| 10 | 310 ns | 315 ns | 429 ns | 422 ns |
-| 100 | 541 ns | 552 ns | 958 ns | 620 ns |
-| 1,000 | 3.99 µs | 4.06 µs | 5.97 µs | 2.36 µs |
-| 10,000 | 40.1 µs | 40.1 µs | 57.3 µs | 19.8 µs |
-| 100,000 | 395 µs | 395 µs | 561 µs | 195 µs |
-| 1,000,000 | 4.01 ms | 3.99 ms | 5.65 ms | 1.93 ms |
+| n | Classical | Stable | Certified | Certified AVX2 |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 215 ns | 215 ns | 385 ns | 409 ns |
+| 10 | 302 ns | 309 ns | 427 ns | 416 ns |
+| 100 | 553 ns | 543 ns | 971 ns | 620 ns |
+| 1,000 | 3.93 µs | 3.97 µs | 6.01 µs | 2.39 µs |
+| 10,000 | 39.0 µs | 39.2 µs | 56.9 µs | 19.8 µs |
+| 100,000 | 393 µs | 395 µs | 586 µs | 201 µs |
+| 1,000,000 | 3.98 ms | 3.99 ms | 5.69 ms | 2.02 ms |
 
-The AVX2 results matched Arb on all 800 accuracy samples described above. Run python tools/test_fast.py --simd for 1,001 comparisons to MPFR-only and python tools/test_avx2.py for alignment, vector tails, subnormals and invalid data. Slow-path performance is data dependent.
+Accuracy against the Arb reference, 200 arrays per group with lengths 2, 5, 10, 32 and 100. Each cell is failed fits / fits with a wrong parameter. Wide is log-uniform over exponents -120 to 120, tight draws from 2,000 consecutive floats from one, adjacent alternates two neighbouring floats. The stress groups are deliberately oversampled.
 
-## Beta fits
+| Data | Classical | Stable | Certified | Certified AVX2 |
+| --- | ---: | ---: | ---: | ---: |
+| Gamma | 0 / 1 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Wide | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Tight | 0 / 76 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Adjacent | 125 / 75 | 0 / 10 | 0 / 0 | 0 / 0 |
 
-Single-thread Windows x64 on the i7-12700. Times include native validation and rounding checks for both shapes plus ctypes dispatch. Inputs were prebuilt. Each row uses one seeded Beta(2,5) array. Medians of seven batches after a warmup, or three when warmup exceeded 80 ms. Binaries were timed separately. All ten fixed samples including the stress tests matched the original output bytes and nearest flags. [Full timings](verify/results/beta-speed.json).
+All ten stable errors were one binary32 step in the rate.
 
-| n | Original MPFR | Scalar filter | AVX2 filter |
-|---:|---:|---:|---:|
-| 2 | 15.07 ms | 2.51 µs | 2.65 µs |
-| 10 | 18.05 ms | 3.17 µs | 2.89 µs |
-| 100 | 20.71 ms | 4.45 µs | 3.84 µs |
-| 1,000 | 26.36 ms | 19.2 µs | 13.3 µs |
-| 10,000 | 144.6 ms | 161 µs | 110 µs |
-| 100,000 | 1.375 s | 1.586 ms | 1.083 ms |
-| 1,000,000 | 14.05 s | 15.73 ms | 11.04 ms |
+### Beta
 
-At n=1,000 alternating 0.5 and the next float took 514 µs with AVX2 versus 12.55 ms originally. Log-uniform inputs between 2^-145 and 2^-1 took 13.8 µs versus 58.9 ms. A single fixture cannot characterize fallback frequency.
+[classical_beta.c](verify/bench/classical_beta.c) starts from the method of moments and takes Newton steps with a shifted digamma and trigamma expansion and positivity backtracking, until both relative updates are below 1e-12 within 64 iterations.
 
-Paired fresh samples (scalar called first) produced identical nearest answers on 900 arrays. The AVX2 median at n=10 was 3.50 µs across 500 samples but one call took 17.46 ms, bringing the average to 38.5 µs. At n=1,000 and 10,000 the medians were 13.9 and 109.1 µs across 300 and 100 samples respectively. These measurements include scheduler noise. No fallback count is inferred from elapsed time.
+`python verify/bench/compare_beta.py`: medians of nine rotating batches on one fixed Beta(2, 5) sample per size. [Raw results](verify/results/beta-nr.json).
 
-Run python tools/bench_beta.py beta beta_avx2 beta_mpfr and python tools/test_beta_fast.py. The latter compares both fast paths with MPFR and Arb on 198 samples and runs the fresh-sample latency test. To reproduce the historical baseline build 9d5bab0 separately and copy its beta.dll to build/beta_original.dll before running python tools/bench_beta.py beta_original. The current MPFR-only build groups two-valued samples while that baseline did not.
-
-### Native Beta Newton comparison
-
-[Classical implementation](verify/tests/classical_beta.c) uses double-precision moment starts and sums, scalar Windows log, a shifted digamma/trigamma expansion and Newton steps with positivity backtracking. Both relative updates must be at most 1e-12 within 64 iterations. All estimators consume the same raw binary32 arrays. [Measurements](verify/results/beta-nr.json) are medians of nine rotating native batches, single-threaded on the i7-12700. These are fixed seeded Beta(2,5) inputs. The absolute timings vary between runs.
-
-| n | Scalar Newton | Certified scalar | Certified AVX2 |
+| n | Newton | Certified | Certified AVX2 |
 | ---: | ---: | ---: | ---: |
-| 2 | 218 ns | 484 ns | 459 ns |
-| 10 | 307 ns | 602 ns | 586 ns |
-| 100 | 962 ns | 1.17 µs | 831 ns |
-| 1,000 | 14.0 µs | 6.65 µs | 6.79 µs |
-| 10,000 | 163 µs | 160 µs | 109 µs |
-| 100,000 | 2.86 ms | 1.57 ms | 1.06 ms |
-| 1,000,000 | 15.48 ms | 15.96 ms | 10.77 ms |
+| 2 | 222 ns | 483 ns | 466 ns |
+| 10 | 300 ns | 603 ns | 562 ns |
+| 100 | 946 ns | 1.20 µs | 894 ns |
+| 1,000 | 7.63 µs | 6.91 µs | 3.71 µs |
+| 10,000 | 74.3 µs | 66.9 µs | 32.4 µs |
+| 100,000 | 739 µs | 678 µs | 327 µs |
+| 1,000,000 | 7.14 ms | 6.47 ms | 3.23 ms |
 
-All three matched Arb on 120 separate ordinary Beta samples. On the 78 stress fixtures, Newton returned 41 matching fits and 37 failures. Both certified methods matched all 78. These are implementation comparisons against scalar Newton, not a speed advantage inherent to certification. To rerun after the Beta build, use tools/build_classical_beta.ps1 with the Zig executable path, then python tools/compare_beta.py with python-flint installed.
+All three matched Arb on 120 ordinary Beta samples. On 78 stress fixtures Newton failed 37 times and returned no wrong answer; both certified builds matched all 78.
 
-## Mixed precision
+## History
 
-Single-threaded Windows x64, 100,000 observations generated with a fixed seed and stored in binary16. Times include validation, accumulation, fitting and rounding through ctypes. Packing is outside timing. Each entry is the median of three or five batches. CPU frequency and system load varied between runs.
-
-| Model | Output | Original MPFR (ms) | Optimized (ms) |
-|---|---|---:|---:|
-| Gamma | f16 | 207.54 | 0.398 |
-| Gamma | f32 | 211.36 | 0.406 |
-| Gamma | f64 | 229.79 | 14.97 |
-| Beta | f16 | 742.62 | 0.397 |
-| Beta | f32 | 878.65 | 0.398 |
-| Beta | f64 | 1400.98 | 732.50 |
-
-All 34 pairs in the [raw measurements](verify/results/mixed-speed.json) agree on output words and nearest masks. They include every width combination, repeats, distinct inputs and difficult samples. The adjacent binary64 Gamma sample needed 384 bits. Beta on the two smallest positive doubles needed 2304 bits. Fast timings do not predict fallback cost.
-
-A separate back-to-back run compared the full f16 to f32 fit with the specialized AVX2 f32 fit on the same observations widened exactly before timing. Gamma took 192 vs 196 microseconds and Beta took 187 vs 289 microseconds. Both matched on bits and flags. This measures whole fits, including differences in input bandwidth. The small Gamma difference is too close to call.
-
-### Reproduce
-
-The reference DLL disables both new shortcuts and serves as a reproducible control for the original baseline from commit 169005a. Each benchmark writes JSON under build. The AVX2 comparison also requires both specialized builds and an AVX2 CPU.
-
-    python tools/bench_mixed.py mixed_reference
-    python tools/bench_mixed.py mixed
-    python tools/bench_half_avx2.py
-
-### Binary64 output prediction
-
-[Raw timings](verify/results/predict64.json)
-
-| Input and sample size | Gamma to f64 (ms) | Beta to f64 (ms) |
-|---|---:|---:|
-| f16, 128 | 0.289 | 0.225 |
-| f16, 100,000 | 0.486 | 0.385 |
-| f32, 128 | 0.611 | 0.788 |
-| f32, 100,000 | 206.3 | 411.9 |
-
-The earlier f16 measurements above predate this predictor. These separate runs have variable CPU load. The two adjacent values starting at 0.5 took 121 ms and 132 ms for Beta with f16 and f32 input respectively. Large f32 arrays still require directed MPFR logarithms per observation.
-
-Rebuild mixed.dll and its controls, then run the following from the repository root. The benchmark compares all 16 output vectors and masks with the unfiltered DLL. The additional Arb test covers 80 samples from adjacent encodings to widely dispersed observations.
-
-    python tools/test_predict64.py
-    python tools/bench_predict64.py
+Before the restructure the binary32 fits were separate libraries, and earlier still every fit went through MPFR: 3.1 s for Gamma and 14 s for Beta at n = 1,000,000. Those measurements and the binary16 table timings are in the files removed from verify/results after commit eb37057.
