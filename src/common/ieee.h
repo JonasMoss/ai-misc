@@ -13,7 +13,7 @@ typedef union { double d; uint64_t u; } F64;
    largest finite positive word. */
 typedef struct { unsigned bits, bytes, frac, bias; uint64_t inf; } format;
 
-static format ieee(unsigned bits) {
+static inline format ieee(unsigned bits) {
     switch (bits) {
     case 16: return (format){16, 2, 10, 15, 0x7c00};
     case 32: return (format){32, 4, 23, 127, 0x7f800000};
@@ -36,5 +36,19 @@ static inline double word_double(uint64_t k, format f) {
     unsigned e = (unsigned)(k >> 10) & 31, m = (unsigned)k & 1023;
     return e ? (F64){.u = ((uint64_t)(e - 15 + 1023) << 52) | ((uint64_t)m << 42)}.d
              : m * 0x1p-24;
+}
+
+/* Observation i as an exact double, for a width in bytes that is a constant
+   at the call site: after inlining, the byte loop becomes one load and the
+   format tests fold away. Hot loops are written once per width with it. */
+#define CR_INLINE static inline __attribute__((always_inline))
+CR_INLINE uint64_t word_at(const unsigned char *p, size_t i, unsigned bytes) {
+    uint64_t k = 0;
+    for (unsigned j = 0; j < bytes; j++) k |= (uint64_t)p[i * bytes + j] << (8 * j);
+    return k;
+}
+
+CR_INLINE double value_at(const unsigned char *p, size_t i, unsigned bytes) {
+    return word_double(word_at(p, i, bytes), ieee(8 * bytes));
 }
 #endif

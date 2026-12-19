@@ -22,6 +22,27 @@ static void decode(mpfr_ptr x, uint64_t k, format f, int mid) {
     mpfr_mul_2si(x, x, power, R);
 }
 
+/* Validate every word: positive (not zero, no sign bit) and below limit,
+   the encoding of +infinity for Gamma and of 1 for Beta. CR_INVALID,
+   CR_CONSTANT if all words are equal, else CR_OK. */
+CR_INLINE int check_width(const unsigned char *p, size_t n, unsigned bytes, uint64_t limit) {
+    uint64_t first = word_at(p, 0, bytes), different = 0;
+    for (size_t i = 0; i < n; i++) {
+        uint64_t k = word_at(p, i, bytes);
+        if (!k || k >= limit) return CR_INVALID;
+        different |= k ^ first;
+    }
+    return different ? CR_OK : CR_CONSTANT;
+}
+
+static int check_words(const unsigned char *p, size_t n, format in, uint64_t limit) {
+    switch (in.bytes) {
+    case 2: return check_width(p, n, 2, limit);
+    case 4: return check_width(p, n, 4, limit);
+    default: return check_width(p, n, 8, limit);
+    }
+}
+
 /* sign(ctx, k, mid) is +1 if the exact estimate exceeds the value of word k
    (mid 0) or the midpoint above it (mid 1), -1 if it is below, and 0 if the
    enclosures cannot tell. Every nonzero answer must be backed by directed

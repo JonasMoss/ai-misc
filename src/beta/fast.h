@@ -7,6 +7,16 @@
 
 typedef struct { double sum, second, L, M; } beta_stats;
 
+CR_INLINE void beta_add(beta_stats *s, double x) {
+    s->sum += x; s->second += x * x; s->L += ln_pos(x); s->M += ln_pos(1 - x);
+}
+
+CR_INLINE beta_stats beta_leaf(const unsigned char *p, size_t n, unsigned bytes) {
+    beta_stats s = {0, 0, 0, 0};
+    for (size_t i = 0; i < n; i++) beta_add(&s, value_at(p, i, bytes));
+    return s;
+}
+
 static beta_stats beta_reduce(const unsigned char *p, size_t n, format in) {
 #ifdef CR_AVX2
     if (in.bytes == 4) {
@@ -25,10 +35,7 @@ static beta_stats beta_reduce(const unsigned char *p, size_t n, format in) {
             m = _mm256_add_pd(m, four_logs(_mm256_sub_pd(_mm256_set1_pd(1), x)));
         }
         beta_stats s = {horizontal(sum), horizontal(sq), horizontal(l), horizontal(m)};
-        for (; i < n; i++) {
-            double x = word_double(read_word(p, i, in), in);
-            s.sum += x; s.second += x * x; s.L += ln_pos(x); s.M += ln_pos(1 - x);
-        }
+        for (; i < n; i++) beta_add(&s, value_at(p, i, 4));
         return s;
     }
 #endif
@@ -37,12 +44,7 @@ static beta_stats beta_reduce(const unsigned char *p, size_t n, format in) {
         beta_stats a = beta_reduce(p, mid, in), b = beta_reduce(p + mid * in.bytes, n - mid, in);
         return (beta_stats){a.sum + b.sum, a.second + b.second, a.L + b.L, a.M + b.M};
     }
-    beta_stats s = {0, 0, 0, 0};
-    for (size_t i = 0; i < n; i++) {
-        double x = word_double(read_word(p, i, in), in);
-        s.sum += x; s.second += x * x; s.L += ln_pos(x); s.M += ln_pos(1 - x);
-    }
-    return s;
+    return in.bytes == 2 ? beta_leaf(p, n, 2) : beta_leaf(p, n, 4);
 }
 
 #include "candidate.h"

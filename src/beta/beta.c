@@ -85,14 +85,8 @@ CR_API int cr_beta_fit(const void *data, size_t n, unsigned input_bits,
     if (!data || !out || !n || !s.in.bytes || !s.out.bytes || n > SIZE_MAX / s.in.bytes)
         return CR_INVALID;
     uint64_t one = (uint64_t)s.in.bias << s.in.frac;   /* encoding of 1 */
-    uint64_t first = read_word(s.data, 0, s.in);
-    int different = 0;
-    for (size_t i = 0; i < n; i++) {
-        uint64_t k = read_word(s.data, i, s.in);
-        if (!k || k >= one) return CR_INVALID;
-        different |= k != first;
-    }
-    if (!different) return CR_CONSTANT;
+    int status = check_words(s.data, n, s.in, one);
+    if (status) return status;
 #ifndef CR_REFERENCE
     if (s.in.bytes <= 4 && s.out.bytes <= 4 && fast_beta(s.data, n, s.in, s.out, out))
         return CR_OK;

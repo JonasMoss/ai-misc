@@ -15,6 +15,16 @@ static inline partial join(partial a, partial b) {
     return (partial){a.sum + b.sum, a.logs + b.logs};
 }
 
+CR_INLINE partial leaf(const unsigned char *p, size_t n, unsigned bytes) {
+    partial a = {0, 0};
+    for (size_t i = 0; i < n; i++) {
+        double x = value_at(p, i, bytes);
+        a.sum += x;
+        a.logs += ln_pos(x);
+    }
+    return a;
+}
+
 /* Pairwise reduction. Scalar leaves of at most 32 values; AVX2 leaves of at
    most 96 binary32 values, split at multiples of 16. */
 static partial reduce(const unsigned char *p, size_t n, format in) {
@@ -33,7 +43,7 @@ static partial reduce(const unsigned char *p, size_t n, format in) {
         }
         partial a = {horizontal(sum), horizontal(logs)};
         for (; i < n; i++) {
-            double x = word_double(read_word(p, i, in), in);
+            double x = value_at(p, i, 4);
             a.sum += x;
             a.logs += ln_pos(x);
         }
@@ -44,18 +54,24 @@ static partial reduce(const unsigned char *p, size_t n, format in) {
         size_t h = n / 2;
         return join(reduce(p, h, in), reduce(p + h * in.bytes, n - h, in));
     }
-    partial a = {0, 0};
-    for (size_t i = 0; i < n; i++) {
-        double x = word_double(read_word(p, i, in), in);
-        a.sum += x;
-        a.logs += ln_pos(x);
-    }
-    return a;
+    return in.bytes == 2 ? leaf(p, n, 2) : leaf(p, n, 4);
 }
 
 /* H(t) = t - log(1+t). Never subtract close logs on a tight cluster.
    Center on the computed mean. The missing H(exact_mean/m - 1) is covered
    by the absolute term in the error budget. */
+CR_INLINE double cluster_leaf(const unsigned char *p, size_t n, unsigned bytes, double m) {
+    double sum = 0;
+    for (size_t i = 0; i < n; i++) {
+        double t = (value_at(p, i, bytes) - m) / m;
+        if (t < -.125 || t > .125) return -1;
+        double a = 1. / 20;
+        for (int k = 19; k >= 2; k--) a = 1. / k - t * a;
+        sum += t * t * a;
+    }
+    return sum;
+}
+
 static double clustered(const unsigned char *p, size_t n, format in, double m) {
     if (n > 32) {
         size_t h = n / 2;
@@ -64,15 +80,7 @@ static double clustered(const unsigned char *p, size_t n, format in, double m) {
         double b = clustered(p + h * in.bytes, n - h, in, m);
         return b < 0 ? -1 : a + b;
     }
-    double sum = 0;
-    for (size_t i = 0; i < n; i++) {
-        double t = (word_double(read_word(p, i, in), in) - m) / m;
-        if (t < -.125 || t > .125) return -1;
-        double a = 1. / 20;
-        for (int k = 19; k >= 2; k--) a = 1. / k - t * a;
-        sum += t * t * a;
-    }
-    return sum;
+    return in.bytes == 2 ? cluster_leaf(p, n, 2, m) : cluster_leaf(p, n, 4, m);
 }
 
 static int fast_gamma(const unsigned char *p, size_t n, format in, format o, cr_result *out) {

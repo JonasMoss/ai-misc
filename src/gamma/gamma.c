@@ -91,14 +91,8 @@ CR_API int cr_gamma_fit(const void *data, size_t n, unsigned input_bits,
     search s = {.in = ieee(input_bits), .out = ieee(output_bits), .data = data, .n = n};
     if (!data || !out || !n || !s.in.bytes || !s.out.bytes || n > SIZE_MAX / s.in.bytes)
         return CR_INVALID;
-    uint64_t first = read_word(s.data, 0, s.in);
-    int different = 0;
-    for (size_t i = 0; i < n; i++) {
-        uint64_t k = read_word(s.data, i, s.in);
-        if (!k || k >= s.in.inf) return CR_INVALID;
-        different |= k != first;
-    }
-    if (!different) return CR_CONSTANT;
+    int status = check_words(s.data, n, s.in, s.in.inf);
+    if (status) return status;
 #ifndef CR_REFERENCE
     if (s.in.bytes <= 4 && s.out.bytes <= 4 && fast_gamma(s.data, n, s.in, s.out, out))
         return CR_OK;
