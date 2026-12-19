@@ -4,7 +4,7 @@ Every claim this repository makes is listed here, with its exact scope and the k
 
 ## Vocabulary
 
-**Supplied statistic versus raw data.** A supplied-statistic routine takes a sufficient statistic as an exact IEEE value, for example the Gamma log gap d = log(mean x) - mean(log x), and never sees observations. A raw-data routine takes the observations and computes everything from them exactly. The two contracts give different answers: rounding a statistic before fitting can change the result.
+**Supplied statistic versus raw data.** A raw-data routine takes the observations and computes everything from them exactly. This is the main track. The only supplied-statistic routine is the Gamma shape function, a separate track: it takes the log gap d = log(mean x) - mean(log x) as an exact IEEE value and never sees observations. The two contracts can give different answers, because rounding d first can change the result.
 
 **Exact input.** An IEEE input is the number its encoding denotes. Decimal text is converted first and is not part of any claim. Measurement rounding before storage is not undone.
 
@@ -58,15 +58,17 @@ They are used for exactly one purpose: termination of a search that refuses to s
 | M11 | Beta: no exact shape lies on a binary rounding boundary | Conditional on B | [ROUNDING](ROUNDING.md#beta) |
 | M12 | The uncapped strict search terminates with nearest results, in an idealized arbitrary-precision model | Conditional on G for Gamma, on B for Beta (none for symmetric Beta samples) | [ROUNDING](ROUNDING.md#conditional-total-correctness-of-the-strict-search) |
 
-### Supplied statistic
+### Gamma shape function (supplied statistic)
+
+A separate track, documented in [SHAPE.md](SHAPE.md). It is the only place where claims cover every possible input.
 
 | ID | Entry point | Scope | Claim | Status | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| S1 | [gamma32.py](reference/gamma32.py) | binary32 d to binary32 shape | Nearest for every positive finite d | 1,224,736,768 tail inputs: Hand. The other 914,358,271: Exhaustive, trusting python-flint 0.9.0 (Arb) | [tail proof](GAMMA.md#reciprocal-tails), [scan](GAMMA.md#scan) |
-| S2 | cr_gamma_shape_f32, gamma.dll | Same as S1 | Nearest for every positive finite d, on the tested build | Exhaustive: both cell boundaries of every output tested by a binary64 filter, 15,003 decisions escalated to Arb, no mismatch. Filter error budget: Hand | [GAMMA](GAMMA.md#c-routine), [report](results/gamma32-final.json) |
-| S3 | [shape16.py](reference/shape16.py), [shape16.bin](results/shape16.bin) | binary16 d to binary16 shape | Nearest for all 31,743 positive finite d | Exhaustive, trusting Arb (128 bits, rechecked at 256) | [MIXED](MIXED.md#gamma-shape-table-for-a-supplied-binary16-gap) |
-| S4 | gamma_fit.py from_summary | binary32 mean and d to binary32 shape, rate, scale | Nearest when it returns. Raises at 2048 bits | Hand (M2) and Arb | [GAMMA](GAMMA.md#interval-reference-from-observations) |
-| S5 | [beta32.py](reference/beta32.py) | binary32 -mean(log x) and -mean(log(1-x)) to binary32 shapes | Nearest when it returns. May fail on hard inputs | Hand (M4) and Arb | [BETA](BETA.md#supplied-statistic-prototype) |
+| S1 | [gamma32.py](reference/gamma32.py) | binary32 d to binary32 shape | Nearest for every positive finite d | 1,224,736,768 tail inputs: Hand. The other 914,358,271: Exhaustive, trusting python-flint 0.9.0 (Arb) | [tail proof](SHAPE.md#reciprocal-tails), [scan](SHAPE.md#scan) |
+| S2 | cr_gamma_shape_f32, gamma.dll | Same as S1 | Nearest for every positive finite d, on the tested build | Exhaustive: both cell boundaries of every output tested by a binary64 filter, 15,003 decisions escalated to Arb, no mismatch. Filter error budget: Hand | [SHAPE](SHAPE.md#c-routine), [report](results/gamma32-final.json) |
+| S3 | [shape16.py](reference/shape16.py), [shape16.bin](results/shape16.bin) | binary16 d to binary16 shape | Nearest for all 31,743 positive finite d | Exhaustive, trusting Arb (128 bits, rechecked at 256) | [SHAPE](SHAPE.md#binary16) |
+
+Everything from here to the differential tests is the main track: maximum likelihood estimates from raw data.
 
 ### Raw data, references
 

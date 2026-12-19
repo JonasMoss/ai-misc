@@ -1,6 +1,13 @@
 """Arb reference for raw Beta data. Input is a sequence of binary32 encodings."""
-from beta32 import score,tri
+from flint import acb
 from gamma32 import arb,ctx,bits,value,boundary,INF
+
+def score(a,b,u,v):
+    t=(a+b).digamma()
+    return t-a.digamma()-u,t-b.digamma()-v
+
+def tri(x):
+    return acb(x).polygamma(1).real
 
 def inside(l,h,k):
     return (0<l and l<h and (k==0 or arb(boundary(k-1))<l)

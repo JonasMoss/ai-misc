@@ -1,6 +1,6 @@
 # Beta
 
-Observations in (0,1), shapes alpha and beta. The [claims register](CLAIMS.md) lists what is claimed here: M3 to M5, M10 and M11 for the mathematics, S5 for the supplied-statistic prototype, R2 for the Arb reference and N2 and N3 for the native fits. [ROUNDING.md](ROUNDING.md) covers exact ties.
+Observations in (0,1), shapes alpha and beta. The [claims register](CLAIMS.md) lists what is claimed here: M3 to M5, M10 and M11 for the mathematics and R2 for the Arb reference and N2 and N3 for the native fits. [ROUNDING.md](ROUNDING.md) covers exact ties.
 
 ## Native raw-data fit
 
@@ -23,7 +23,7 @@ This yields alpha 1.56590664 and beta 2.26856589. Input conversion to binary32 h
 | BETA_CONSTANT | No finite MLE |
 | BETA_UNRESOLVED | Unproved nearest rounding in the strict interface, or defensive failure |
 
-Only success writes either output. Bit 1 (value 1) certifies nearest alpha, bit 2 (value 2) nearest beta. A clear bit guarantees either enclosing float, including the extended endpoints zero and positive infinity. The Python equivalent is fit_rounded(xs), returning (alpha, beta, mask). The original cr_beta_fit_f32 and Python fit(xs) remain strict and reject any result with a clear bit. The [supplied-statistic prototype](#supplied-statistic-prototype) has a separate input contract. Rounding the two statistics before fitting can change the result.
+Only success writes either output. Bit 1 (value 1) certifies nearest alpha, bit 2 (value 2) nearest beta. A clear bit guarantees either enclosing float, including the extended endpoints zero and positive infinity. The Python equivalent is fit_rounded(xs), returning (alpha, beta, mask). The original cr_beta_fit_f32 and Python fit(xs) remain strict and reject any result with a clear bit.
 
 ## Fast fits
 
@@ -92,7 +92,3 @@ Manual error budget under the [common assumptions](CLAIMS.md#kinds-of-evidence),
 * The scalar and vector reductions use the [Gamma log polynomial and reduction depth](GAMMA.md#binary64-first-pass). The vector path converts four inputs to doubles before subtracting from one. In either path any rounding of 1-x contributes at most 2u absolute error to its logarithm. The per-log arithmetic allowance is 512u. All exact logs have the same sign. With at most 96 additions along each path plus count conversion and division, each computed mean L differs from its exact value by less than (600 + 120 abs(L))u. The same holds for M.
 * Accepted corner coordinates x and y lie between 2^-13 and 2^31. The digamma calculation shifts arguments below 16 up by 16. At the shifted argument z the expansion for log(z)-psi(z) has truncation error bounded by z^-14/12 and Horner error below 80u/z as in the Gamma kernel. The 16 positive reciprocal terms have sum below 1/x+4, with error below 24u times that sum. Including rounding the shift, log evaluation and subtractions, allow (900+40/x)u for psi(x). The same bound applies to psi(y) and to the computed sum argument. Rounding x+y before digamma adds at most 4u(1+1/(x+y)) by the trigamma series bound.
 * Combining the two digammas, L, and final subtraction and addition gives an error below 4096u times (1+1/x+abs(L)) in F. The filter requires a strict margin of 8192u times this scale to include slack for evaluating the bound. H uses y and M. The fast path sets both nearest flags only after passing both sign tests at both corners. The argument is conditional on the stated arithmetic model and has not been formally verified.
-
-## Supplied-statistic prototype
-
-[beta32.py](reference/beta32.py) takes exact binary32 values of -mean(log x) and -mean(log(1-x)). The two opposite corners of a box must give strict opposite score signs in both coordinates. Each score increases with the other parameter, so the scores point inward along all faces. Strict concavity gives uniqueness. Both coordinate intervals must fit inside their rounding cells. The prototype may fail to resolve difficult inputs.

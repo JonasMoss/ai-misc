@@ -68,11 +68,3 @@ On the first 160-bit pass with binary16 or binary32 input, the solver uses a bin
 Gamma checks both exact midpoints for each proposed shape, rate and scale with the directed residual test. Beta tries lower and upper points by scaling both corrected coordinates by 1 minus or plus 2^-74. That radius is a heuristic. MPFR checks the actual points for strict ordering and containment between exact rounding midpoints. The lower corner needs positive lower bounds on both scores and the upper corner needs negative upper bounds. Each score increases in the other coordinate, so these signs hold across the corresponding faces. Existence inside follows by the rectangle argument in [BETA.md](BETA.md), and strict concavity gives uniqueness.
 
 Any failed test restarts the full midpoint search with the original statistics. Precision still reports the MPFR pass. Binary64 inputs retain the original search.
-
-## Gamma shape table for a supplied binary16 gap
-
-Run python reference/shape16.py 0x0e00. The standalone lookup needs only Python's standard library and [the 63,486-byte table](results/shape16.bin). Entry k-1 is a little-endian uint16 containing the rounded shape for positive finite binary16 gap word k. Zero, negative, infinite and NaN inputs are excluded.
-
-[Generation](reference/table16.py) uses strict midpoint signs at 128 bits and rechecks every cell at 256 bits, including monotonicity and overflow. This covers 31,743 possible inputs to the one-variable function, not raw datasets. Both checks rely on Arb. The [double-rounding test](reference/test_table16.py) compares every entry with the separately rounded binary32 result narrowed to half. Exactly three input words differ: 3584, 11580 and 29678. For gap 0x0e00 the direct result is 1365. The binary32 result is 1365.5, which rounds to 1366 on conversion to half.
-
-Validation on this build covered 117 native-versus-Arb fits across the nine pairs, including adjacent values, subnormals and overflow. The two smallest positive binary64 observations with binary64 Beta output needed 2304 MPFR bits and 2048 Arb bits. Both returned positive infinity for the second shape. No fixture required the maximum precision budgets.

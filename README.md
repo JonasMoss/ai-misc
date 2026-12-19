@@ -1,15 +1,16 @@
 # CR-MLE
 
-Experiments in correctly rounded maximum likelihood estimation for the Gamma and Beta distributions, from binary16, binary32 and binary64 data. Each output is the exact MLE of the stored data, rounded separately per coordinate.
+Experiments in correctly rounded maximum likelihood estimation for the Gamma and Beta distributions, from binary16, binary32 and binary64 data. Each output is the exact MLE of the stored data, rounded separately per coordinate. A separate, smaller track rounds the Gamma shape for a supplied statistic and covers every possible input.
 
 Start with [CLAIMS.md](CLAIMS.md). It defines the contracts (supplied statistic or raw data, strict or rounded interface, nearest or faithful) and lists every claim with its scope and evidence.
 
 | Document | Contents |
 | --- | --- |
 | [CLAIMS.md](CLAIMS.md) | Vocabulary, claims register, hypotheses, what is not claimed |
-| [GAMMA.md](GAMMA.md) | Model and sign tests, the binary32 shape function and its full scan, the interval reference, the native raw-data fit |
-| [BETA.md](BETA.md) | Model, rectangle certificate, coordinate fallback, native raw-data fit, supplied-statistic prototype |
-| [MIXED.md](MIXED.md) | binary16, binary32 and binary64 inputs and outputs for both models, binary16 shape table |
+| [GAMMA.md](GAMMA.md) | Model and sign tests, the interval reference, the native raw-data fit |
+| [BETA.md](BETA.md) | Model, rectangle certificate, coordinate fallback, native raw-data fit |
+| [MIXED.md](MIXED.md) | binary16, binary32 and binary64 inputs and outputs for both models |
+| [SHAPE.md](SHAPE.md) | Separate track: the Gamma shape for a supplied gap, all binary16 and binary32 inputs |
 | [ROUNDING.md](ROUNDING.md) | Exact ties, hypotheses G and B, termination of the strict search |
 | [BENCH.md](BENCH.md) | Timings |
 | [ROADMAP.md](ROADMAP.md) | Cleanup, precision stages, open questions |
@@ -50,7 +51,6 @@ Python references, using python-flint:
 
     python reference/test32.py
     python reference/test_fit.py
-    python reference/test_beta.py
     python reference/test_strict.py
     python reference/test_table16.py
     python results/verify.py

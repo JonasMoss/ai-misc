@@ -1,6 +1,6 @@
 """Independent gap identity and 640-bit rounding-cell checks with Arb."""
 import math, random
-from gamma_fit import from_sample, from_summary, ball, exact, Fraction
+from gamma_fit import from_sample, ball, exact, Fraction
 from gamma32 import bits, value, arb, ctx, boundary, INF, solve
 
 def check(words):
@@ -31,16 +31,14 @@ assert (r['rate'][0],bits(a/2.5))==(0x3f7529a4,0x3f7529a5)
 assert (r['scale'][0],bits(2.5/a))==(0x3f85a880,0x3f85a87f)
 r=check([one,bits(2)])
 assert r['shape'][0]==0x410a74b3
-assert from_summary(r['mean'][0],r['gap'][0])['shape'][0]==0x410a74b4
+assert solve(r['gap'][0])[0]==0x410a74b4  # rounding d first changes the shape
 for sample in [[1,INF-1],[one,one+1],[one+1,one+2],[1,2],[INF-2,INF-1],[1,1,2,3]]:
     check(sample)
 rng=random.Random(742)
 for _ in range(100):
     check([rng.randrange(1,INF) for _ in range(rng.randrange(2,11))])
-    m,d=rng.randrange(1,INF),rng.randrange(1,INF)
-    assert from_summary(m,d)['shape'][0]==solve(d)[0]
 for sample in [[],[one],[one,one],[0,one],[INF,one],[0x80000000,one]]:
     try: from_sample(sample)
     except ValueError: continue
     raise AssertionError(sample)
-print('108 samples, 100 summary shape comparisons, 6 invalid/constant cases passed')
+print('108 samples and 6 invalid/constant cases passed')

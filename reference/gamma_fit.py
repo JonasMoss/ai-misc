@@ -1,4 +1,4 @@
-"""Gamma MLE from exact binary32 observations or exact (mean, gap) inputs.
+"""Gamma MLE from exact binary32 observations.
 
 A returned integer is the bit pattern of a round-to-nearest binary32.
 No rounded intermediate statistic or fitted parameter feeds another result.
@@ -53,11 +53,6 @@ def parameters(m, gap):
         return direction(-diff if name=='scale' else diff)
     return {name:locate(lambda b,p: compare(name,b,p))
             for name in ('shape','rate','scale')}
-
-def from_summary(mean_bits, gap_bits):
-    """Treat both supplied binary32 statistics as exact."""
-    m,d = exact(mean_bits),exact(gap_bits)
-    return parameters(m,lambda p: ball(d))
 
 def from_sample(words):
     """Treat the supplied positive binary32 observations as exact."""
