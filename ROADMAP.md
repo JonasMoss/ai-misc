@@ -20,11 +20,11 @@ Finish this section before new features, optimizations or inference work.
 
 ### Lean
 
-Today the Lean files only evaluate a rational Bool check by kernel reduction. The implication from a passing check to an enclosure of the MLE, the special-function bounds and all rounding arguments are hand proofs. There is no Mathlib dependency.
+[verify/lean](verify/lean/README.md) is a Lake project on Mathlib v4.37.1. The rounding layer and the search are proved (M6, M13). The R4 prototype still evaluates a rational Bool check by kernel reduction; the implication from a passing check to an enclosure of the MLE and the special-function bounds are hand proofs.
 
-- [ ] Move to Mathlib. Hypotheses, including Baker's theorems where used, enter as explicit premises of theorems, never as axiom declarations.
+- [x] Move to Mathlib. Hypotheses, including Baker's theorems where used, enter as explicit premises of theorems, never as axiom declarations.
 - [ ] Formalize in this order, each step usable on its own:
-  1. Rounding layer for IEEE binary formats with ties to even. Strict signs of a strictly monotone residual at both midpoints of a cell imply nearest rounding. Strict signs at the two cell endpoints imply faithful rounding. Include zero, subnormals and the overflow threshold.
+  1. [x] Rounding layer for IEEE binary formats with ties to even. Strict signs of a strictly monotone residual at both midpoints of a cell imply nearest rounding. Strict signs at the two cell endpoints imply faithful rounding. Include zero, subnormals and the overflow threshold. Done, with the C search transcribed and proved sound against any correct sign oracle.
   2. The reciprocal tail argument for the binary32 shape function. It is self-contained and covers 1,224,736,768 inputs.
   3. Gamma model: profile reduction, strict decrease of log - digamma, the shape, rate and scale sign tests, existence, uniqueness and no MLE for constant samples.
   4. Beta model: strict concavity, existence, the inward-score rectangle certificate and S'(x) = -det(I)/B < 0 for the fallback.

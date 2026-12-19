@@ -50,7 +50,8 @@ They are used for exactly one purpose: termination of a search that refuses to s
 | M3 | Beta, nonconstant data in (0,1): the log likelihood is strictly concave, and the MLE exists and is unique | Hand | [concavity](BETA.md#rounding-argument), [existence](BETA.md#fallback-sign-test) |
 | M4 | Beta rectangle certificate: strictly positive scores at the lower-left corner and strictly negative at the upper-right corner enclose the MLE | Hand | [BETA](BETA.md#rounding-argument) |
 | M5 | Beta coordinate sign test: with one shape fixed at x and the other equalizing the scores, the common score S satisfies S'(x) = -det(I)/B < 0 | Hand | [BETA](BETA.md#fallback-sign-test) |
-| M6 | The certificates in the vocabulary imply nearest and faithful rounding, including zero, subnormals and overflow | Hand, not yet written out in one place | [ROUNDING](ROUNDING.md#conditional-total-correctness-of-the-strict-search) |
+| M6 | The certificates in the vocabulary imply nearest and faithful rounding, including zero, subnormals and overflow. Round to nearest even, defined by cells between midpoints, is the IEEE rule: unique, a nearest finite value, ties to even significand, +∞ from 2^emax (2 - 2^-p) up | Lean: `rne_of_signs`, `faithful_of_signs`, `rne_existsUnique`, `rne_nearest`, `rne_inf_iff`, `even_iff_sig` | [Format.lean](verify/lean/CrMle/Format.lean) |
+| M13 | The search `locate` of search.h, transcribed: with any sign oracle whose nonzero answers are correct, a nearest answer is the round-to-nearest-even word and a faithful answer (last pass) is faithful; strict signs at every tested midpoint always give a nearest answer. The value and midpoint formulas of `decode` are exact at p + 1 bits | Lean: `locate_sound`, `locate_decisive`, `decode_val`, `decode_mid`, `mid_bits`. The transcription itself: by reading | [Locate.lean](verify/lean/CrMle/Locate.lean), [Format.lean](verify/lean/CrMle/Format.lean) |
 | M7 | For distinct positive rationals r, s: exp(digamma(r) - digamma(s)) is algebraic iff {r, s} = {1/2, 1} | Hand, using Baker's theorems | [ROUNDING](ROUNDING.md#an-arithmetic-lemma) |
 | M8 | Gamma: over all datasets at most one rational exact shape occurs, unless all lie in {1/2, 1} | Hand, using M7 | [ROUNDING](ROUNDING.md#gamma) |
 | M9 | Gamma: no exact shape, rate or scale lies on a binary rounding boundary | Conditional on G | [ROUNDING](ROUNDING.md#gamma) |
@@ -101,7 +102,7 @@ Measurements are in [BENCH](BENCH.md). They carry no correctness claims.
 
 ## Not claimed
 
-- No Lean proof of any rounding claim, any special-function bound or any C code. Lean today only checks rational inequalities for R4.
+- No Lean proof of any special-function bound, of either model (M1 to M5) or of any C code. Lean covers the rounding layer and the search (M6, M13) and checks rational inequalities for R4. That the C oracles answer correctly is a hand argument about directed MPFR rounding and error budgets, and that the C search matches its Lean transcription is checked by reading.
 - Raw-data fits are not claimed to be nearest for every input. A clear flag is possible in principle, and the tie test builds produce them on purpose.
 - No exhaustive test of raw data. Raw arrays have no finite input domain.
 - No claim for builds, compilers or platforms other than the tested Windows x64 builds.

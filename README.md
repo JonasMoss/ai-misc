@@ -22,7 +22,7 @@ The product is three C libraries. Everything that checks or measures them is und
 | [verify/tests](verify/tests) | Tests, the ctypes binding [cr.py](verify/tests/cr.py) and C test harnesses |
 | [verify/bench](verify/bench) | Benchmarks and the classical Newton baselines |
 | [verify/results](verify/results) | Archived scan results, the binary16 shape table and measurements |
-| [verify/lean/gamma](verify/lean/gamma/README.md) | Gamma prototype with a Lean arithmetic certificate |
+| [verify/lean](verify/lean/README.md) | Lean 4 and Mathlib: the rounding layer and the search, and the Gamma prototype with an arithmetic certificate |
 
 | Document | Contents |
 | --- | --- |
@@ -87,4 +87,4 @@ Native libraries, after `./build.ps1 -Test`:
     python verify/tests/test_predict64.py
     python verify/tests/test_independent.py
 
-The last one compares the binary32 fits with a Decimal reference that shares no code with MPFR or Arb. `python verify/tests/exhaust.py` repeats the full sweep of the binary32 shape function on eight idle-priority threads and writes build/report.json; compare it with [the saved report](verify/results/gamma32-final.json). With Lean 4.37.1 on PATH, `python verify/lean/gamma/test_gamma.py` runs the Lean prototype. Benchmark commands are in [BENCH.md](BENCH.md).
+The last one compares the binary32 fits with a Decimal reference that shares no code with MPFR or Arb. `python verify/tests/exhaust.py` repeats the full sweep of the binary32 shape function on eight idle-priority threads and writes build/report.json; compare it with [the saved report](verify/results/gamma32-final.json). With elan installed, `lake build` in verify/lean checks the Lean proofs (see its [README](verify/lean/README.md)), and `python verify/lean/gamma/test_gamma.py` runs the Lean prototype. Benchmark commands are in [BENCH.md](BENCH.md).

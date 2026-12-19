@@ -2,11 +2,12 @@ __pycache__/
 *.py[cod]
 .venv/
 vendor/
-reference/checkpoints/
-reference/workers.txt
-reference/status.json
-reference/scan-*.jsonl
-!reference/scan-3f800000-3f900000.jsonl
+verify/reference/checkpoints/
+verify/reference/workers.txt
+verify/reference/status.json
+verify/reference/scan-*.jsonl
+!verify/reference/scan-3f800000-3f900000.jsonl
+.lake/
 Result.lean
 *.log
 build/
