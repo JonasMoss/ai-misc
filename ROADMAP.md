@@ -30,3 +30,30 @@ See [measurements and memory costs](MIXED_BENCH.md) for the first four items.
 - [ ] Extend SIMD only after differential tests and a review of the new error budgets.
 - [ ] Mechanize the rounding and separation arguments, then connect them to the concrete implementations.
 - [ ] Consider bfloat16 separately after the IEEE paths are stable.
+
+## Exploratory research questions
+
+These are possibilities to investigate. No implementation, delivery order or rounding guarantee is assumed. For each idea, distinguish the statistical target and its coverage from numerical error in evaluating it. A correctly rounded approximation can still have poor small-sample coverage.
+
+### How much of a Schweder-Hjort confidence curve could we certify?
+
+Gamma shape looks like a useful first experiment. With d = log(mean(x)) - mean(log(x)), define h(a) = a log(a) - log Gamma(a) - a(1+d). The profile deviance is D(a) = 2n [h(shape_mle) - h(a)]. The Wilks curve cc(a) = erf(sqrt(D(a)/2)) has its minimum at the MLE. Its 0.95 sublevel set gives the approximate 95% confidence set. Profiling out the rate requires no iterative solve per query.
+
+| Scope | Question to investigate |
+|---|---|
+| One evaluation | Can we bound cancellation near the minimum and compute tiny tail probabilities directly even when cc rounds to one? |
+| Any finite grid | Can one fit serve a different number of queries on each call, with independent rounding status per point? Measure shared setup, per-point cost and the cost of revisiting raw data for tighter bounds. |
+| Between grid points | Can we prove branch monotonicity, enclose the minimum and bound every value between adjacent queries? Can adaptive subdivision guarantee a plotting tolerance over a specified domain? |
+| Inversion | Can we certify both endpoints at arbitrary confidence levels directly from the curve, including levels near zero and one? |
+| Related outputs | When does a signed root give a valid confidence distribution? Explore quantiles, densities, p-values and orientation under decreasing transformations. |
+
+A finite grid alone says nothing about interpolation error. An enclosure over a continuum and a proof of correct rounding for every representable query are different goals. Investigate exact zeros, midpoint ties, termination and faithful fallback separately for each output.
+
+For Gamma mean mu, try reusing the inverse shape equation with gap d + r - 1 - log(r), where r = mean(x)/mu. Carry an enclosure of the modified gap into the solve. Compare this with constrained fits for Beta mean and precision.
+
+### How far does the approach generalize?
+
+- **Parameterizations.** Explore Gamma mean, dispersion, coefficient of variation and log coordinates, plus Beta mean, precision and logit mean. Transform the underlying enclosure before rounding. Compare profile confidence sets under one-to-one transformations with Wald intervals constructed on different scales.
+- **Wald and sandwich inference.** Explore information matrices, standard errors, ordinary and transformed Wald curves and intervals. For IID Gamma and Beta, test whether sums and cross-products of the two canonical statistics suffice for robust covariance. Study cancellation and singular cases.
+- **Likelihood inference.** Compare score tests, likelihood ratios, profile intervals and Bartlett corrections. Specify each null hypothesis, nuisance treatment and calibration. Investigate higher-order and bootstrap curves separately, accounting for simulation uncertainty.
+- **Beyond two parameters.** Which arguments transfer to other exponential families? Distinguish transforming a fitted mean from fitting a regression with a log link. Study existence, rank and multivariate certification before generalizing to regression.
