@@ -24,7 +24,7 @@ static int sign(void *ctx, uint64_t k, int mid) {
 
 #ifndef CR_REFERENCE
 #include "fast.h"
-#include "predict.h"
+#include "rectangle.h"
 #endif
 
 /* count copies of word k: outward bounds on the sums of log(x) and
@@ -34,6 +34,11 @@ static void add_group(void *ctx, uint64_t k, uint64_t count) {
     beta_work *w = s->w;
     decode(w->x, k, s->in, 0);
     mpfr_set_uj(w->z, count, R);
+    /* Moments for the Newton seed only: rounded, never part of a decision. */
+    mpfr_mul(w->t, w->x, w->z, R);
+    mpfr_add(w->S1, w->S1, w->t, R);
+    mpfr_mul(w->t, w->t, w->x, R);
+    mpfr_add(w->S2, w->S2, w->t, R);
     for (int j = 0; j < 2; j++) {
         if (j) mpfr_neg(w->x, w->x, R);
         int inexact = j ? mpfr_log1p(w->y, w->x, D) : mpfr_log(w->y, w->x, D);
@@ -55,6 +60,8 @@ static int attempt(search *s, cr_result *r, int last) {
         mpfr_set_zero(w.lo[j], 1);
         mpfr_set_zero(w.hi[j], 1);
     }
+    mpfr_set_zero(w.S1, 1);
+    mpfr_set_zero(w.S2, 1);
     for_groups(s->data, s->n, s->in, add_group, s);
     for (int j = 0; j < 2; j++) {
         mpfr_div(w.lo[j], w.lo[j], w.N, D);
@@ -62,7 +69,7 @@ static int attempt(search *s, cr_result *r, int last) {
     }
     int ok = 1;
 #ifndef CR_REFERENCE
-    if (s->out.bytes == 8 && s->in.bytes <= 4 && s->p == 160 && predict_beta(s, r)) ;
+    if (rectangle(s, r)) ;
     else
 #endif
     for (s->index = 0; s->index < 2 && ok; s->index++)

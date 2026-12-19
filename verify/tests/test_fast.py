@@ -8,6 +8,7 @@ from ieee import FORMATS
 rng = random.Random(159)
 builds = ['', '_avx2'] if cr.avx2() else ['']
 total = 0
+passes = {}   # (model, deciding precision) of the product build
 
 
 def compare(model, words, src, dst):
@@ -16,6 +17,7 @@ def compare(model, words, src, dst):
     for b in builds:
         got = cr.fit_words(model, words, src, dst, b)
         assert got[:2] == want[:2], (model, src, dst, b, words, got, want)
+        if not b: passes[model, got[2]] = passes.get((model, got[2]), 0) + 1
     total += 1
 
 
@@ -54,4 +56,5 @@ compare('gamma', cr.words_of([1 + i * 2 ** -23 for i in range(257)] * 2, 32), 32
 # Every positive finite binary16 value, and every one below 1, as one sample.
 for model, end in (('gamma', 0x7c00), ('beta', 0x3c00)):
     compare(model, list(range(1, end)), 16, 32)
+print('product results by model and deciding precision:', dict(sorted(passes.items())))
 print(total, 'shortcut vs MPFR-search comparisons passed for builds', builds)

@@ -14,7 +14,7 @@ $flags = @("-Iinclude", "-DCR_BUILD", "-O2", "-ffp-contract=off", "-ffreestandin
 function Unit([string]$name, [string]$source, [string[]]$extra = @(), [switch]$Mpfr) {
     # Build argument lists explicitly: a one-element if-expression unwraps to a string.
     $inc = @(); $libs = @()
-    if ($Mpfr) { $inc += "-I$MP/gmpy2"; $libs += "$MP/gmpy2.libs/mpfr.lib" }
+    if ($Mpfr) { $inc += "-I$MP/gmpy2"; $libs += @("$MP/gmpy2.libs/mpfr.lib", "$MP/gmpy2.libs/gmp.lib") }
     & $Zig cc @flags @inc @extra -c $source -o "build/$name.obj"
     if ($LASTEXITCODE) { throw "Compilation of $name failed" }
     & $Zig lld-link /dll /noentry /nodefaultlib "/out:build/$name.dll" "build/$name.obj" @libs

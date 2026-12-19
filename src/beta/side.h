@@ -1,10 +1,10 @@
 #ifndef CR_BETA_SIDE_H
 #define CR_BETA_SIDE_H
 typedef struct {
-    mpfr_t a,b,lo[2],hi[2],x,y,z,t,s,A,B,C,det,f,g,da,db,l,m,h,k,N;
+    mpfr_t a,b,lo[2],hi[2],x,y,z,t,s,A,B,C,det,f,g,da,db,l,m,h,k,N,S1,S2;
 } beta_work;
 
-#define BETA_VARIABLES w.a,w.b,w.lo[0],w.lo[1],w.hi[0],w.hi[1],w.x,w.y,w.z,w.t,w.s,w.A,w.B,w.C,w.det,w.f,w.g,w.da,w.db,w.l,w.m,w.h,w.k,w.N,(mpfr_ptr)0
+#define BETA_VARIABLES w.a,w.b,w.lo[0],w.lo[1],w.hi[0],w.hi[1],w.x,w.y,w.z,w.t,w.s,w.A,w.B,w.C,w.det,w.f,w.g,w.da,w.db,w.l,w.m,w.h,w.k,w.N,w.S1,w.S2,(mpfr_ptr)0
 /* One coordinate at a time. Swap the two mean logs to solve for beta.
    K = F-H is increasing in y. At K=0 the common score decreases in x.
    Every return of a nonzero sign is backed by directed score bounds. */
