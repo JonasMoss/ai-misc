@@ -88,3 +88,7 @@ Native libraries, after `./build.ps1 -Test`:
     python verify/tests/test_independent.py
 
 The last one compares the binary32 fits with a Decimal reference that shares no code with MPFR or Arb. `python verify/tests/exhaust.py` repeats the full sweep of the binary32 shape function on eight idle-priority threads and writes build/report.json; compare it with [the saved report](verify/results/gamma32-final.json). With elan installed, `lake build` in verify/lean checks the Lean proofs (see its [README](verify/lean/README.md)), and `python verify/lean/gamma/test_gamma.py` runs the Lean prototype. Benchmark commands are in [BENCH.md](BENCH.md).
+
+## License
+
+Public domain under [CC0 1.0](LICENSE): to the extent possible under law, the authors waive all copyright and related rights. CC0 does not license patents.
