@@ -1,6 +1,6 @@
 # Correct rounding, exact ties and two conditional termination proofs
 
-These are mathematical arguments for [the strict reference](verify/reference/strict.py). They are not machine-checked proofs of the C code. Parts are proved in Lean ([Ties.lean](verify/lean/CrMle/Ties.lean)): the Gamma restriction and the Beta theorem from the lemma below as a premise, hypothesis B's consequence, ψ(1)-ψ(1/2) = 2 log 2 and the harmonic-number step. The lemma itself is not, since Mathlib has no Gauss digamma theorem. Inputs are finite nonconstant arrays of positive binary32 observations, strictly below 1 for Beta. The statements about exact estimates refer to the mathematical MLE, before rounding. All logarithms of positive numbers are real.
+These are mathematical arguments for [the strict reference](verify/reference/strict.py). They are not machine-checked proofs of the C code. Parts are proved in Lean ([Ties.lean](verify/lean/CrMle/Ties.lean), [Gauss.lean](verify/lean/CrMle/Gauss.lean)): the Gamma restriction and the Beta theorem from the lemma below as a premise, hypothesis B's consequence, Gauss's digamma formula, ψ(1)-ψ(1/2) = 2 log 2 and the harmonic-number step. The lemma itself is not: its Baker steps are hand. Inputs are finite nonconstant arrays of positive binary32 observations, strictly below 1 for Beta. The statements about exact estimates refer to the mathematical MLE, before rounding. All logarithms of positive numbers are real.
 
 ## What is conditional?
 
@@ -16,7 +16,7 @@ For distinct positive rationals r,s,
 
     exp(psi(r) - psi(s)) is algebraic  iff  {r,s} = {1/2,1}.
 
-Here psi is digamma. The following derivation uses [Gauss's digamma formula](https://dlmf.nist.gov/5.4.E19), [the recurrence](https://dlmf.nist.gov/5.5.E2), and Baker's results on [linear independence](https://www.cambridge.org/core/journals/mathematika/article/abs/linear-forms-in-the-logarithms-of-algebraic-numbers-ii/123780AC339E1DAD5460D936F2C863CE) and [nonzero linear forms](https://www.cambridge.org/core/journals/mathematika/article/abs/linear-forms-in-the-logarithms-of-algebraic-numbers-iii/C3A7D8C6F454E237D6A3FBAD8DBD006D).
+Here psi is digamma. The following derivation uses [Gauss's digamma formula](https://dlmf.nist.gov/5.4.E19), [the recurrence](https://dlmf.nist.gov/5.5.E2), and Baker's results on [linear independence](https://www.cambridge.org/core/journals/mathematika/article/abs/linear-forms-in-the-logarithms-of-algebraic-numbers-ii/123780AC339E1DAD5460D936F2C863CE) and [nonzero linear forms](https://www.cambridge.org/core/journals/mathematika/article/abs/linear-forms-in-the-logarithms-of-algebraic-numbers-iii/C3A7D8C6F454E237D6A3FBAD8DBD006D). Gauss's formula is proved in Lean as `gauss` in [Gauss.lean](verify/lean/CrMle/Gauss.lean).
 
 Write r = m + t with 0 < t ≤ 1 and m a nonnegative integer. Then
 
