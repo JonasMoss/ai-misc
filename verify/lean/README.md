@@ -16,6 +16,7 @@ The first command downloads Mathlib's prebuilt files (about 7 GB under .lake). T
 | [CrMle/BetaInt.lean](CrMle/BetaInt.lean) | The Beta integral, Γ(a) Γ(b) = Γ(a+b) B(a, b), and strict midpoint log-convexity of B by Cauchy–Schwarz | Part of M3 |
 | [CrMle/BetaModel.lean](CrMle/BetaModel.lean) | Beta likelihood: strict concavity, existence and uniqueness of the MLE, the rectangle certificate, the coordinate sign tests and their searches | [M3, M4, M5](../../CLAIMS.md#mathematics) |
 | [CrMle/Enclosures.lean](CrMle/Enclosures.lean) | Truncation bounds of the binary64 filters: the atanh log tail, the shift identity for G and ψ, the Bernoulli bound hB(1/y) < G(y) < hB(1/y) + y^-14/12 for y ≥ 16, and 0 ≤ G(x)-G(y) ≤ 1/x-1/y | The truncation parts of the [filter budget](../../SHAPE.md#error-budget-of-the-filter) |
+| [CrMle/Fallback.lean](CrMle/Fallback.lean) | Gamma fallback separation: (1/x-1/y)/2 ≤ G(x)-G(y), format spacing 2^-(p+1), residual gaps at a midpoint and its neighbours, 2^-2155 for binary64, and decisive neighbour tests | Separation half of N1's faithful claim |
 | [CrMle/Tails.lean](CrMle/Tails.lean) | The binary32 shape function on its tails: for d ≤ 2^-51 the root rounds like 1/(2d), for d ≥ 2^58 like 1/d, 1,224,736,768 inputs | Part of [S1](../../CLAIMS.md#gamma-shape-function-supplied-statistic) |
 | [gamma](gamma/README.md) | Gamma MLE prototype with a rational arithmetic certificate | R4 |
 

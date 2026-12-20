@@ -6,3 +6,4 @@ import CrMle.BetaInt
 import CrMle.BetaModel
 import CrMle.Tails
 import CrMle.Enclosures
+import CrMle.Fallback
