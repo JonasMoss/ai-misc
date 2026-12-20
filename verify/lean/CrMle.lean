@@ -8,3 +8,4 @@ import CrMle.Tails
 import CrMle.Enclosures
 import CrMle.Fallback
 import CrMle.Ties
+import CrMle.BetaSep
