@@ -20,7 +20,7 @@ Finish this section before new features, optimizations or inference work.
 
 ### Lean
 
-[verify/lean](verify/lean/README.md) is a Lake project on Mathlib v4.37.1. The rounding layer, the search, both models with their sign tests and the tail inputs of the binary32 shape function are proved (M1 to M6, M13, part of S1). The R4 prototype still evaluates a rational Bool check by kernel reduction; the implication from a passing check to an enclosure of the MLE and the special-function bounds are hand proofs.
+[verify/lean](verify/lean/README.md) is a Lake project on Mathlib v4.37.1. The rounding layer, the search, both models with their sign tests, the tail inputs of the binary32 shape function and the truncation bounds of the binary64 filters are proved (M1 to M6, M13, part of S1). The R4 prototype still evaluates a rational Bool check by kernel reduction; the implication from a passing check to an enclosure of the MLE and the special-function bounds are hand proofs.
 
 - [x] Move to Mathlib. Hypotheses, including Baker's theorems where used, enter as explicit premises of theorems, never as axiom declarations.
 - [ ] Formalize in this order, each step usable on its own:
@@ -28,7 +28,7 @@ Finish this section before new features, optimizations or inference work.
   2. [x] The reciprocal tail argument for the binary32 shape function. It is self-contained and covers 1,224,736,768 inputs. Done, without Binet's bounds.
   3. [x] Gamma model: profile reduction, strict decrease of log - digamma, the shape, rate and scale sign tests, existence, uniqueness and no MLE for constant samples. Done, connected to the search for every binary format.
   4. [x] Beta model: strict concavity, existence, the inward-score rectangle certificate and the coordinate sign tests. Done, connected to the search for every binary format. The identity S'(x) = -det(I)/B, needed only for the fallback budget, belongs to step 6.
-  5. Enclosure lemmas used by the checks: Binet bounds, logarithm series tails and digamma error bounds. Mathlib may lack parts of digamma theory.
+  5. [x] Enclosure lemmas used by the checks: Binet bounds, logarithm series tails and digamma error bounds. Mathlib may lack parts of digamma theory. Done without Binet's integral: the Bernoulli remainder telescopes to two polynomial inequalities on (0, 1/16]. The floating-point rounding counts stay hand arguments.
   6. Faithful fallback separation bounds for Gamma and Beta.
   7. Tie results: the digamma lemma, the Gamma restriction and the Beta theorem, with Baker's results as premises, and termination of the strict search under G or B as premises.
 - [ ] State plainly that Lean covers mathematics, not the C binaries. Connecting the two by refinement proofs or verified extraction is a later decision. Until then differential tests link them.

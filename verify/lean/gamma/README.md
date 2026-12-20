@@ -33,6 +33,8 @@ over the positive half-line gives, with t=1/y²,
 
 The checker compares the lower bound at the left endpoint to the upper bound on d, and conversely at the right endpoint.
 
+The Mathlib development now proves these bounds without Binet's formula: `G_bernoulli` (H < G(y) < H+t⁷/12 for y ≥ 16), `G_shift` and `log_atanh` (the atanh tail for any number of terms) in [Enclosures.lean](../CrMle/Enclosures.lean). This prototype's Check.lean does not import them; joining the two is part of turning R4's hand implication into Lean.
+
 ## Limits
 
 Small-sample prototype. Fixed series lengths and precision may fail for nearly constant data, extreme scales or tight tolerances. A failed check means no certificate was produced. Try fewer digits. The checker does not prove input parsing, terminal formatting or termination of the search.

@@ -102,7 +102,7 @@ Measurements are in [BENCH](BENCH.md). They carry no correctness claims.
 
 ## Not claimed
 
-- No Lean proof of any numerical enclosure (the digamma series and asymptotic error bounds the C oracles use), of the fallback separation budgets, of the tie results (M7 to M12) or of any C code. Lean covers both models and their sign tests (M1 to M5), the rounding layer and the search (M6, M13), the tail inputs of S1, and checks rational inequalities for R4. That the C oracles answer correctly is a hand argument about directed MPFR rounding and error budgets, and that the C search matches its Lean transcription is checked by reading.
+- No Lean proof of the floating-point rounding budgets of the binary64 filters (their truncation bounds are Lean: the atanh log tail, the Bernoulli bound for G and the shift identity), of MPFR's directed rounding, of the fallback separation budgets, of the tie results (M7 to M12) or of any C code. Lean covers both models and their sign tests (M1 to M5), the rounding layer and the search (M6, M13), the tail inputs of S1, and checks rational inequalities for R4. That the C oracles answer correctly is a hand argument about directed MPFR rounding and error budgets, and that the C search matches its Lean transcription is checked by reading.
 - Raw-data fits are not claimed to be nearest for every input. A clear flag is possible in principle, and the tie test builds produce them on purpose.
 - No exhaustive test of raw data. Raw arrays have no finite input domain.
 - No claim for builds, compilers or platforms other than the tested Windows x64 builds.
