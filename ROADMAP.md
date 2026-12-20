@@ -30,7 +30,7 @@ Finish this section before new features, optimizations or inference work.
   4. [x] Beta model: strict concavity, existence, the inward-score rectangle certificate and the coordinate sign tests. Done, connected to the search for every binary format. The identity S'(x) = -det(I)/B, needed only for the fallback budget, belongs to step 6.
   5. [x] Enclosure lemmas used by the checks: Binet bounds, logarithm series tails and digamma error bounds. Mathlib may lack parts of digamma theory. Done without Binet's integral: the Bernoulli remainder telescopes to two polynomial inequalities on (0, 1/16]. The floating-point rounding counts stay hand arguments.
   6. Faithful fallback separation bounds for Gamma and Beta. Gamma done ([Fallback.lean](verify/lean/CrMle/Fallback.lean)); the MPFR error accumulation stays a hand argument.
-  7. Tie results: the digamma lemma, the Gamma restriction and the Beta theorem, with Baker's results as premises, and termination of the strict search under G or B as premises.
+  7. Tie results: the digamma lemma, the Gamma restriction and the Beta theorem, with Baker's results as premises, and termination of the strict search under G or B as premises. Partly done ([Ties.lean](verify/lean/CrMle/Ties.lean)): M8, M10 and M11 from M7 as a premise, the converse of M7 and its harmonic-number step. Open: M7 from Baker, which needs Gauss's digamma theorem at rationals (not in Mathlib); M9, whose reduction also goes through Gauss; M12.
 - [ ] State plainly that Lean covers mathematics, not the C binaries. Connecting the two by refinement proofs or verified extraction is a later decision. Until then differential tests link them.
 
 ## Precision stages

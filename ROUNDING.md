@@ -1,6 +1,6 @@
 # Correct rounding, exact ties and two conditional termination proofs
 
-These are mathematical arguments for [the strict reference](verify/reference/strict.py). They are not machine-checked proofs of the C code. Inputs are finite nonconstant arrays of positive binary32 observations, strictly below 1 for Beta. The statements about exact estimates refer to the mathematical MLE, before rounding. All logarithms of positive numbers are real.
+These are mathematical arguments for [the strict reference](verify/reference/strict.py). They are not machine-checked proofs of the C code. Parts are proved in Lean ([Ties.lean](verify/lean/CrMle/Ties.lean)): the Gamma restriction and the Beta theorem from the lemma below as a premise, hypothesis B's consequence, ψ(1)-ψ(1/2) = 2 log 2 and the harmonic-number step. The lemma itself is not, since Mathlib has no Gauss digamma theorem. Inputs are finite nonconstant arrays of positive binary32 observations, strictly below 1 for Beta. The statements about exact estimates refer to the mathematical MLE, before rounding. All logarithms of positive numbers are real.
 
 ## What is conditional?
 
