@@ -22,7 +22,7 @@ The product is three C libraries. Everything that checks or measures them is und
 | [verify/tests](verify/tests) | Tests, the ctypes binding [cr.py](verify/tests/cr.py) and C test harnesses |
 | [verify/bench](verify/bench) | Benchmarks and the classical Newton baselines |
 | [verify/results](verify/results) | Archived scan results, the binary16 shape table and measurements |
-| [verify/lean](verify/lean/README.md) | Lean 4 and Mathlib: the rounding layer, the search and the Gamma and Beta models, and the Gamma prototype with an arithmetic certificate |
+| [verify/lean](verify/lean/README.md) | Lean 4 and Mathlib: the rounding layer, the search, the Gamma and Beta models, filter truncation bounds, fallback separations, the tie results and strict-search termination (Baker, G and B as premises), and the Gamma prototype with an arithmetic certificate |
 
 | Document | Contents |
 | --- | --- |

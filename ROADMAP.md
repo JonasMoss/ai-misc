@@ -20,7 +20,7 @@ Finish this section before new features, optimizations or inference work.
 
 ### Lean
 
-[verify/lean](verify/lean/README.md) is a Lake project on Mathlib v4.37.1. The rounding layer, the search, both models with their sign tests, the tail inputs of the binary32 shape function and the truncation bounds of the binary64 filters are proved (M1 to M6, M13, part of S1). The R4 prototype evaluates a rational check by kernel reduction, and [GammaCheck.lean](verify/lean/CrMle/GammaCheck.lean) proves that a passing check encloses the MLE.
+[verify/lean](verify/lean/README.md) is a Lake project on Mathlib v4.37.1. The rounding layer, the search, both models with their sign tests, the tail inputs of the binary32 shape function, the truncation bounds of the binary64 filters, both fallback separations and every tie result are proved (M1 to M13, part of S1, and the separation halves of N1 and N2), with Baker's theorem and hypotheses G and B as premises. The R4 prototype evaluates a rational check by kernel reduction, and [GammaCheck.lean](verify/lean/CrMle/GammaCheck.lean) proves that a passing check encloses the MLE.
 
 - [x] Move to Mathlib. Hypotheses, including Baker's theorems where used, enter as explicit premises of theorems, never as axiom declarations.
 - [x] Formalize in this order, each step usable on its own:
@@ -31,7 +31,7 @@ Finish this section before new features, optimizations or inference work.
   5. [x] Enclosure lemmas used by the checks: Binet bounds, logarithm series tails and digamma error bounds. Mathlib may lack parts of digamma theory. Done without Binet's integral: the Bernoulli remainder telescopes to two polynomial inequalities on (0, 1/16]. The floating-point rounding counts stay hand arguments.
   6. [x] Faithful fallback separation bounds for Gamma and Beta. Done: Gamma in [Fallback.lean](verify/lean/CrMle/Fallback.lean), Beta in [BetaSep.lean](verify/lean/CrMle/BetaSep.lean) (2^-22300, with the y bracket). The MPFR error accumulation stays a hand argument.
   7. [x] Tie results: the digamma lemma, the Gamma restriction and the Beta theorem, with Baker's results as premises, and termination of the strict search under G or B as premises. Done ([Gauss.lean](verify/lean/CrMle/Gauss.lean), [Baker.lean](verify/lean/CrMle/Baker.lean), [Ties.lean](verify/lean/CrMle/Ties.lean), [Strict.lean](verify/lean/CrMle/Strict.lean)): Gauss's digamma theorem at rationals, M7 from Baker's theorem as a premise, M8, M10 and M11 from M7, and M9 from G ([GammaTie.lean](verify/lean/CrMle/GammaTie.lean)), and M12 in an idealized model (Gamma from G, Beta from B and Baker). The symmetric Beta case is done too ([BetaSym.lean](verify/lean/CrMle/BetaSym.lean)), so every tie result is in Lean modulo Baker, G and B.
-- [ ] State plainly that Lean covers mathematics, not the C binaries. Connecting the two by refinement proofs or verified extraction is a later decision. Until then differential tests link them.
+- [x] State plainly that Lean covers mathematics, not the C binaries. Done in [verify/lean](verify/lean/README.md) and under [Not claimed](CLAIMS.md#not-claimed). Connecting the two by refinement proofs or verified extraction is a later decision. Until then differential tests link them.
 
 ## Precision stages
 

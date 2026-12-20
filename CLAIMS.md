@@ -76,9 +76,9 @@ Everything from here to the differential tests is the main track: maximum likeli
 
 | ID | Entry point | Scope | Claim | Status | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| R1 | gamma_fit.py from_sample | binary32 data to binary32 shape, rate, scale | Nearest when it returns. Raises at 2048 bits | Hand (M1, M2) and Arb | [GAMMA](GAMMA.md#interval-reference-from-observations) |
+| R1 | gamma_fit.py from_sample | binary32 data to binary32 shape, rate, scale | Nearest when it returns. Raises at 2048 bits | M1, M2 (Lean) and Arb | [GAMMA](GAMMA.md#interval-reference-from-observations) |
 | R2 | [beta_fit.py](verify/reference/beta_fit.py) | binary32 data in (0,1) to binary32 shapes | Nearest when it returns | M4 (Lean) and Arb | [BETA](BETA.md#validation) |
-| R3 | [strict.py](verify/reference/strict.py) nearest | binary16, 32 or 64 data to binary16, 32 or 64 outputs, Gamma and Beta | Nearest when it returns. Terminates without max_bits under M12 | Hand and Arb. Termination: Conditional | [ROUNDING](ROUNDING.md) |
+| R3 | [strict.py](verify/reference/strict.py) nearest | binary16, 32 or 64 data to binary16, 32 or 64 outputs, Gamma and Beta | Nearest when it returns. Terminates without max_bits under M12 | M2, M5, M6 (Lean) and Arb. Termination: Conditional (M12, Lean in an idealized model) | [ROUNDING](ROUNDING.md) |
 | R4 | [lean/gamma](verify/lean/gamma/README.md) | Rational data to rational intervals for shape and rate | The intervals contain the MLE | Lean: each generated certificate proves that an MLE exists and every MLE lies in the intervals (`check_sound`, `const_sound`) | [lean/gamma](verify/lean/gamma/README.md) |
 
 ### Raw data, native fits
