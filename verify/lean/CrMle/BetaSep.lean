@@ -1,4 +1,5 @@
 import CrMle.BetaModel
+import CrMle.Fallback
 
 /-!
 # Separation of the Beta fallback
@@ -21,8 +22,12 @@ and `σ = (x' - x) + (y' - y)`:
 * `beta_sep`: on the bracket of the binary64 Beta fallback (FORMATS.md), `x < x'` in
   `[2^-1075, 2^1024]` at least `2^-1129` apart and `y, y'` in `[2^-1077, 2^2101]`, the common
   score drops by more than `2^-22300`.
+* `y_bracket`: with both mean logs in `[-745, 0]`, every equal-score `y` for `x` in
+  `[2^-1075, 2^1024]` lies in `[2^-1077, 2^2101]`.
+* `beta_sep_data`: hence the separation holds for any sample in `[2^-1074, 1 - 2^-1074]`,
+  which contains every binary64 value in `(0, 1)`.
 
-The bracket for `y` and the floating-point error budget of the C code are not proved here.
+The floating-point error budget of the C code is not proved here.
 -/
 
 open Real Set Filter Topology MeasureTheory intervalIntegral
@@ -356,5 +361,103 @@ theorem beta_sep (hx : 1 / 2 ^ 1075 ≤ x) (hxx : x < x') (hx' : x' ≤ 2 ^ 1024
     (Y := 2 ^ 2101) (Z := 2 ^ 2102) (e := 1 / 2 ^ 22300) (one_div_pos.mpr (pow_pos two_pos _))
     (one_div_pos.mpr (pow_pos two_pos _)) (one_div_pos.mpr (pow_pos two_pos _)) (one_div_pos.mpr (pow_pos two_pos _)).le hx hxx hx' hy
     hy0' hy' hδ c_sum' c_big c_gain hS hS'
+
+/-! ### The bracket for `y` -/
+
+set_option maxRecDepth 200000
+
+/-- A logarithm of a value at least `2^-1074` is at least `-745`. -/
+theorem log_floor {t : ℝ} (ht : 1 / 2 ^ 1074 ≤ t) : -745 ≤ log t := by
+  have h0 : (0 : ℝ) < 1 / 2 ^ 1074 := by positivity
+  have h1 := log_le_log h0 ht
+  rw [one_div, log_inv, log_pow] at h1
+  have := Real.log_two_lt_d9
+  push_cast at h1
+  linarith
+
+/-- Both mean logs of data in `[2^-1074, 1 - 2^-1074]` lie in `[-745, 0]`. -/
+theorem mean_range {n : ℕ} (hn : 0 < n) {f : Fin n → ℝ} (h : ∀ i, -745 ≤ f i)
+    (h' : ∀ i, f i ≤ 0) : -745 ≤ (∑ i, f i) / n ∧ (∑ i, f i) / n ≤ 0 := by
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  constructor
+  · rw [le_div_iff₀ hn']
+    have := Finset.sum_le_sum (fun i (_ : i ∈ Finset.univ) => h i)
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at this
+    linarith
+  · rw [div_le_iff₀ hn', zero_mul]
+    exact Finset.sum_nonpos fun i _ => h' i
+
+theorem meanL_range {n : ℕ} (hn : 0 < n) {d : Fin n → ℝ} (hd : ∀ i, 1 / 2 ^ 1074 ≤ d i)
+    (hd' : ∀ i, 1 / 2 ^ 1074 ≤ 1 - d i) : -745 ≤ meanL d ∧ meanL d ≤ 0 := by
+  have h0 : (0 : ℝ) < 1 / 2 ^ 1074 := by positivity
+  refine mean_range hn (fun i => log_floor (hd i)) (fun i => log_nonpos ?_ ?_)
+  · exact h0.le.trans (hd i)
+  · exact sub_nonneg.mp (h0.le.trans (hd' i))
+
+theorem meanM_range {n : ℕ} (hn : 0 < n) {d : Fin n → ℝ} (hd : ∀ i, 1 / 2 ^ 1074 ≤ d i)
+    (hd' : ∀ i, 1 / 2 ^ 1074 ≤ 1 - d i) : -745 ≤ meanM d ∧ meanM d ≤ 0 := by
+  have h0 : (0 : ℝ) < 1 / 2 ^ 1074 := by positivity
+  refine mean_range hn (fun i => log_floor (hd' i)) (fun i => log_nonpos ?_ ?_)
+  · exact h0.le.trans (hd' i)
+  · exact sub_le_self 1 (h0.le.trans (hd i))
+
+/-- The bracket of FORMATS.md: for `x` in `[2^-1075, 2^1024]` and mean logs in `[-745, 0]`,
+the equal-score `y` lies in `[2^-1077, 2^2101]`. -/
+theorem y_bracket (hL : -745 ≤ L) (hL0 : L ≤ 0) (hM : -745 ≤ M) (hM0 : M ≤ 0)
+    (hx : 1 / 2 ^ 1075 ≤ x) (hx' : x ≤ 2 ^ 1024) (hy : 0 < y) (hS : F L x y = H M x y) :
+    1 / 2 ^ 1077 ≤ y ∧ y ≤ 2 ^ 2101 := by
+  have hx0 : 0 < x := lt_of_lt_of_le (by positivity) hx
+  have hd : psi y - psi x = M - L := by unfold F H at hS; linarith
+  constructor
+  · by_contra! hlt
+    have h75 : (1 : ℝ) / 2 ^ 1077 ≤ 1 / 2 ^ 1075 :=
+      one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) (by norm_num))
+    have hyx : y ≤ x := ((hlt.trans_le h75).trans_le hx).le
+    have h1 := CrMle.Fallback.G_half_lip hy hyx
+    unfold G at h1
+    have hlog : log y ≤ log x := log_le_log hy hyx
+    have hiy : 2 ^ 1077 < 1 / y := by
+      have := one_div_lt_one_div_of_lt hy hlt
+      rwa [one_div_one_div] at this
+    have hix : 1 / x ≤ 2 ^ 1075 := by
+      have := one_div_le_one_div_of_le (by positivity) hx
+      rwa [one_div_one_div] at this
+    have hp : (2 : ℝ) ^ 1077 = 4 * 2 ^ 1075 := by
+      rw [show 1077 = 2 + 1075 by norm_num, pow_add]; norm_num
+    have hb : (745 : ℝ) < 2 ^ 1075 :=
+      calc (745 : ℝ) < 2 ^ 10 := by norm_num
+        _ ≤ 2 ^ 1075 := pow_le_pow_right₀ (by norm_num) (by norm_num)
+    rw [hp] at hiy
+    generalize (2 : ℝ) ^ 1075 = P at hiy hix hb
+    linarith
+  · by_contra! hlt
+    have h24 : (2 : ℝ) ^ 1024 ≤ 2 ^ 2101 := pow_le_pow_right₀ (by norm_num) (by norm_num)
+    have hxy : x ≤ y := by
+      generalize (2 : ℝ) ^ 2101 = Q at hlt h24
+      generalize (2 : ℝ) ^ 1024 = R at hx' h24
+      linarith
+    have h1 := CrMle.G_strictAntiOn.antitoneOn hx0 (hx0.trans_le hxy) hxy
+    unfold G at h1
+    have ly : 2101 * log 2 < log y := by
+      have := log_lt_log (by positivity) hlt
+      rwa [log_pow, Nat.cast_ofNat] at this
+    have lx : log x ≤ 1024 * log 2 := by
+      have := log_le_log hx0 hx'
+      rwa [log_pow, Nat.cast_ofNat] at this
+    have := Real.log_two_gt_d9
+    linarith
+
+/-- The separation for data: binary64 data in `(0, 1)` lie in `[2^-1074, 1 - 2^-1074]`, so
+the bracket for `y` holds and `beta_sep` applies to the mean logs of the sample. -/
+theorem beta_sep_data {n : ℕ} (hn : 0 < n) {d : Fin n → ℝ} (hd : ∀ i, 1 / 2 ^ 1074 ≤ d i)
+    (hd' : ∀ i, 1 / 2 ^ 1074 ≤ 1 - d i) (hx : 1 / 2 ^ 1075 ≤ x) (hxx : x < x')
+    (hx' : x' ≤ 2 ^ 1024) (hδ : 1 / 2 ^ 1129 ≤ x' - x) (hy : 0 < y) (hy' : 0 < y')
+    (hS : F (meanL d) x y = H (meanM d) x y) (hS' : F (meanL d) x' y' = H (meanM d) x' y') :
+    1 / 2 ^ 22300 < F (meanL d) x y - F (meanL d) x' y' := by
+  obtain ⟨hL, hL0⟩ := meanL_range hn hd hd'
+  obtain ⟨hM, hM0⟩ := meanM_range hn hd hd'
+  have hb := y_bracket hL hL0 hM hM0 hx (hxx.le.trans hx') hy hS
+  have hb' := y_bracket hL hL0 hM hM0 (hx.trans hxx.le) hx' hy' hS'
+  exact beta_sep hx hxx hx' hb.1 hb'.1 hb'.2 hδ hS hS'
 
 end CrMle.BetaSep

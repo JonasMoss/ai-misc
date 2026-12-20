@@ -88,7 +88,7 @@ All share the assumptions under Kinds of evidence. A set flag means nearest; eve
 | ID | Entry point | Scope | Nearest when flagged | Always faithful | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | N1 | cr_gamma_fit, cr_gamma.dll and cr_gamma_avx2.dll | binary16, 32 or 64 data to binary16, 32 or 64 shape, rate, scale | Hand: binary64 filter budget, prediction checks and MPFR enclosures | Residual separation 2^-2155 and the decisive neighbour tests: Lean (`sep_mul`, `sep_div`, `binary64_sep`, `decisive`). Error below 2^-5900 at 8192 bits: Hand | [GAMMA](GAMMA.md#native-raw-data-fit), [FORMATS](FORMATS.md) |
-| N2 | cr_beta_fit, cr_beta.dll and cr_beta_avx2.dll | binary16, 32 or 64 data in (0,1) to binary16, 32 or 64 shapes | Hand: binary64 filter budget, MPFR rectangle and coordinate enclosures | Score separation above 2^-22300 on the hand y bracket: Lean (`sep_moment`, `beta_sep`). Error below 2^-28000 at 32768 bits: Hand | [BETA](BETA.md#native-raw-data-fit), [FORMATS](FORMATS.md#conservative-fallback-budgets) |
+| N2 | cr_beta_fit, cr_beta.dll and cr_beta_avx2.dll | binary16, 32 or 64 data in (0,1) to binary16, 32 or 64 shapes | Hand: binary64 filter budget, MPFR rectangle and coordinate enclosures | Score separation above 2^-22300, with the y bracket: Lean (`sep_moment`, `y_bracket`, `beta_sep_data`). Error below 2^-28000 at 32768 bits: Hand | [BETA](BETA.md#native-raw-data-fit), [FORMATS](FORMATS.md#conservative-fallback-budgets) |
 
 ### Differential tests
 
@@ -102,7 +102,7 @@ Measurements are in [BENCH](BENCH.md). They carry no correctness claims.
 
 ## Not claimed
 
-- No Lean proof of the floating-point rounding budgets of the binary64 filters (their truncation bounds are Lean: the atanh log tail, the Bernoulli bound for G and the shift identity), of MPFR's directed rounding, of the fallback error budgets and the Beta y bracket (both fallback separations are Lean), of M7 itself (it needs Gauss's digamma theorem, which Mathlib lacks, and Baker), of M9 and M12, or of any C code. Lean covers both models and their sign tests (M1 to M5), the rounding layer and the search (M6, M13), the tail inputs of S1, and checks rational inequalities for R4. That the C oracles answer correctly is a hand argument about directed MPFR rounding and error budgets, and that the C search matches its Lean transcription is checked by reading.
+- No Lean proof of the floating-point rounding budgets of the binary64 filters (their truncation bounds are Lean: the atanh log tail, the Bernoulli bound for G and the shift identity), of MPFR's directed rounding, of the fallback error budgets (both fallback separations are Lean), of M7 itself (it needs Gauss's digamma theorem, which Mathlib lacks, and Baker), of M9 and M12, or of any C code. Lean covers both models and their sign tests (M1 to M5), the rounding layer and the search (M6, M13), the tail inputs of S1, and checks rational inequalities for R4. That the C oracles answer correctly is a hand argument about directed MPFR rounding and error budgets, and that the C search matches its Lean transcription is checked by reading.
 - Raw-data fits are not claimed to be nearest for every input. A clear flag is possible in principle, and the tie test builds produce them on purpose.
 - No exhaustive test of raw data. Raw arrays have no finite input domain.
 - No claim for builds, compilers or platforms other than the tested Windows x64 builds.
