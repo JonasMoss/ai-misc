@@ -20,7 +20,8 @@ The first command downloads Mathlib's prebuilt files (about 7 GB under .lake). T
 | [CrMle/Ties.lean](CrMle/Ties.lean) | Tie results from the arithmetic lemma as the premise `DigammaLemma`: M8 for rational samples, M10 for dyadic samples, M11 under hypothesis B; ψ(1)-ψ(1/2) = 2 log 2 and the harmonic-number step of the lemma | M8, M10, M11; parts of M7 |
 | [CrMle/BetaSep.lean](CrMle/BetaSep.lean) | Beta fallback separation: gradient inequality, the Cauchy–Schwarz defect as an integral of a square, a Stein test function with quadratic Beta moments, (S-S')σ ≥ 2 log(1+K), the y bracket [2^-1077, 2^2101] from the mean-log range, and 2^-22300 for binary64 samples | Separation half of N2's faithful claim |
 | [CrMle/Tails.lean](CrMle/Tails.lean) | The binary32 shape function on its tails: for d ≤ 2^-51 the root rounds like 1/(2d), for d ≥ 2^58 like 1/d, 1,224,736,768 inputs | Part of [S1](../../CLAIMS.md#gamma-shape-function-supplied-statistic) |
-| [gamma](gamma/README.md) | Gamma MLE prototype with a rational arithmetic certificate | R4 |
+| [CrMle/GammaCheck.lean](CrMle/GammaCheck.lean) | The rational check of the R4 prototype and its soundness: series, exponent reduction and G enclosures, and a passing check proves that the MLE exists and lies in the intervals | R4 |
+| [gamma](gamma/README.md) | Gamma MLE prototype whose generated certificates use GammaCheck.lean | R4 |
 
 Read the definitions in Format.lean before the theorems: `val`, `mid`, `IsRNE` and `Faithful` are what the theorems are about. `binary16`, `binary32` and `binary64` are checked against the +∞ encodings in `src/common/ieee.h`.
 

@@ -20,7 +20,7 @@ Finish this section before new features, optimizations or inference work.
 
 ### Lean
 
-[verify/lean](verify/lean/README.md) is a Lake project on Mathlib v4.37.1. The rounding layer, the search, both models with their sign tests, the tail inputs of the binary32 shape function and the truncation bounds of the binary64 filters are proved (M1 to M6, M13, part of S1). The R4 prototype still evaluates a rational Bool check by kernel reduction; the implication from a passing check to an enclosure of the MLE and the special-function bounds are hand proofs.
+[verify/lean](verify/lean/README.md) is a Lake project on Mathlib v4.37.1. The rounding layer, the search, both models with their sign tests, the tail inputs of the binary32 shape function and the truncation bounds of the binary64 filters are proved (M1 to M6, M13, part of S1). The R4 prototype evaluates a rational check by kernel reduction, and [GammaCheck.lean](verify/lean/CrMle/GammaCheck.lean) proves that a passing check encloses the MLE.
 
 - [x] Move to Mathlib. Hypotheses, including Baker's theorems where used, enter as explicit premises of theorems, never as axiom declarations.
 - [ ] Formalize in this order, each step usable on its own:

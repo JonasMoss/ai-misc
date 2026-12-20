@@ -1,4 +1,4 @@
-"""Gamma shape and rate with a standalone Lean certificate."""
+"""Gamma shape and rate with a Lean certificate for the MLE."""
 from decimal import Decimal as D, localcontext
 from fractions import Fraction as F
 from pathlib import Path
@@ -43,23 +43,33 @@ def fit(xs, digits):
 def rat(z):
     return f"({z.numerator} / {z.denominator} : Rat)"
 
-def certificate(xs, result):
-    data = "[" + ", ".join(map(rat,xs)) + "]"
+def certificate(xs, result, negate=False):
+    data = "([" + ", ".join(map(rat,xs)) + "] : List Rat)"
+    head = "import CrMle.GammaCheck\n\nset_option maxHeartbeats 0\nset_option maxRecDepth 10000\n\n"
+    mle = f"CrMle.GammaModel.IsMLE (GammaMLE.data {data})"
     if result is None:
-        goal = f"({data} : List Rat) = List.replicate {len(xs)} {rat(xs[0])} ∧ 0 < {rat(xs[0])}"
+        check = f"{data} = List.replicate {len(xs)} {rat(xs[0])} ∧ 0 < {rat(xs[0])}"
+        claim = f"∀ a b, ¬ {mle} a b"
+        proof = "GammaMLE.const_sound (by decide) sample_check"
     else:
-        goal = "GammaMLE.check " + data + " " + " ".join(map(rat,result)) + " = true"
-    return (HERE/"Check.lean").read_text(encoding="utf8") + "\nset_option maxHeartbeats 0\nset_option maxRecDepth 10000\ntheorem sample_certificate :\n  " + goal + " := by decide +kernel\n"
+        lo, hi, rlo, rhi, tol = map(rat, result)
+        check = f"GammaMLE.check {data} {lo} {hi} {rlo} {rhi} {tol} = " + ("false" if negate else "true")
+        claim = (f"(∃ a b, {mle} a b) ∧\n    ∀ a b, {mle} a b →\n      "
+                 f"({lo} : ℝ) < a ∧ a < ({hi} : ℝ) ∧ ({rlo} : ℝ) < b ∧ b < ({rhi} : ℝ)")
+        proof = "GammaMLE.check_sound sample_check"
+    source = head + "theorem sample_check :\n  " + check + " := by decide +kernel\n"
+    if not negate:
+        source += "\ntheorem sample_mle :\n  " + claim + " :=\n  " + proof + "\n"
+    return source
 
 def verify(source):
-    local = HERE.parent/"lean-4.37.1-windows/bin/lean.exe"
-    lean = str(local) if local.exists() else shutil.which("lean")
-    if not lean:
-        raise RuntimeError("Lean 4 required on PATH")
+    lake = shutil.which("lake") or str(Path.home()/".elan/bin/lake")
+    if not Path(lake).exists() and not shutil.which("lake"):
+        raise RuntimeError("Lean's lake required on PATH")
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder)/"Test.lean"
         path.write_text(source, encoding="utf8")
-        subprocess.run([lean,str(path)],check=True)
+        subprocess.run([lake,"env","lean",str(path)],check=True,cwd=HERE.parent)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)

@@ -79,7 +79,7 @@ Everything from here to the differential tests is the main track: maximum likeli
 | R1 | gamma_fit.py from_sample | binary32 data to binary32 shape, rate, scale | Nearest when it returns. Raises at 2048 bits | Hand (M1, M2) and Arb | [GAMMA](GAMMA.md#interval-reference-from-observations) |
 | R2 | [beta_fit.py](verify/reference/beta_fit.py) | binary32 data in (0,1) to binary32 shapes | Nearest when it returns | M4 (Lean) and Arb | [BETA](BETA.md#validation) |
 | R3 | [strict.py](verify/reference/strict.py) nearest | binary16, 32 or 64 data to binary16, 32 or 64 outputs, Gamma and Beta | Nearest when it returns. Terminates without max_bits under M12 | Hand and Arb. Termination: Conditional | [ROUNDING](ROUNDING.md) |
-| R4 | [lean/gamma](verify/lean/gamma/README.md) | Rational data to rational intervals for shape and rate | The intervals contain the MLE | The rational inequalities: Lean. Their implication for the MLE: Hand | [lean/gamma](verify/lean/gamma/README.md) |
+| R4 | [lean/gamma](verify/lean/gamma/README.md) | Rational data to rational intervals for shape and rate | The intervals contain the MLE | Lean: each generated certificate proves that an MLE exists and every MLE lies in the intervals (`check_sound`, `const_sound`) | [lean/gamma](verify/lean/gamma/README.md) |
 
 ### Raw data, native fits
 
@@ -102,7 +102,7 @@ Measurements are in [BENCH](BENCH.md). They carry no correctness claims.
 
 ## Not claimed
 
-- No Lean proof of the floating-point rounding budgets of the binary64 filters (their truncation bounds are Lean: the atanh log tail, the Bernoulli bound for G and the shift identity), of MPFR's directed rounding, of the fallback error budgets (both fallback separations are Lean), of M7 itself (it needs Gauss's digamma theorem, which Mathlib lacks, and Baker), of M9 and M12, or of any C code. Lean covers both models and their sign tests (M1 to M5), the rounding layer and the search (M6, M13), the tail inputs of S1, and checks rational inequalities for R4. That the C oracles answer correctly is a hand argument about directed MPFR rounding and error budgets, and that the C search matches its Lean transcription is checked by reading.
+- No Lean proof of the floating-point rounding budgets of the binary64 filters (their truncation bounds are Lean: the atanh log tail, the Bernoulli bound for G and the shift identity), of MPFR's directed rounding, of the fallback error budgets (both fallback separations are Lean), of M7 itself (it needs Gauss's digamma theorem, which Mathlib lacks, and Baker), of M9 and M12, or of any C code. Lean covers both models and their sign tests (M1 to M5), the rounding layer and the search (M6, M13), the tail inputs of S1, and R4. That the C oracles answer correctly is a hand argument about directed MPFR rounding and error budgets, and that the C search matches its Lean transcription is checked by reading.
 - Raw-data fits are not claimed to be nearest for every input. A clear flag is possible in principle, and the tie test builds produce them on purpose.
 - No exhaustive test of raw data. Raw arrays have no finite input domain.
 - No claim for builds, compilers or platforms other than the tested Windows x64 builds.
