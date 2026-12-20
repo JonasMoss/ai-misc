@@ -8,7 +8,8 @@ import Mathlib.NumberTheory.Harmonic.Int
 ROUNDING.md derives the tie results from an arithmetic lemma (M7): for distinct positive
 rationals `r, s`, `exp (ψ r - ψ s)` is algebraic only if `{r, s} = {1/2, 1}`. Its proof
 needs Gauss's digamma theorem at rationals (proved in `CrMle.Gauss`) and Baker's theorems.
-Here M7 enters as the explicit premise `DigammaLemma`. What is proved:
+Here M7 enters as the explicit premise `DigammaLemma`; `CrMle.Baker.digammaLemma` derives it
+from Baker's theorem. What is proved:
 
 * `psi_one_sub_half`: `ψ 1 - ψ (1/2) = 2 log 2`, so the exceptional pair is algebraic
   (`digammaLemma_sharp`). This is the converse direction of M7.

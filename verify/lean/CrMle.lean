@@ -11,4 +11,5 @@ import CrMle.Ties
 import CrMle.BetaSep
 import CrMle.GammaCheck
 import CrMle.Gauss
+import CrMle.Baker
 import CrMle.Strict
