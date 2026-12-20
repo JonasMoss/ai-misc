@@ -14,3 +14,4 @@ import CrMle.Gauss
 import CrMle.Baker
 import CrMle.Strict
 import CrMle.GammaTie
+import CrMle.BetaSym

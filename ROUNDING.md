@@ -58,7 +58,7 @@ Let g and h be the geometric means of x and 1-x. Both are positive algebraic num
     exp(psi(s)-psi(a)) = 1/g,
     exp(psi(s)-psi(b)) = 1/h.
 
-**Unconditional theorem.** The two exact shapes cannot both be rational. If they were, the lemma forces s=1 and a=b=1/2. Then g=h=1/4. For binary inputs this is impossible: the product of the x values would be 4^(-n), so every x in lowest terms must have odd numerator 1. Applying the same argument to 1-x forces every x=1/2, contradicting g=1/4. Consequently at most one coordinate can be an exact tie. For exactly reflection-symmetric samples uniqueness implies a=b, so neither can tie.
+**Unconditional theorem.** The two exact shapes cannot both be rational. If they were, the lemma forces s=1 and a=b=1/2. Then g=h=1/4. For binary inputs this is impossible: the product of the x values would be 4^(-n), so every x in lowest terms must have odd numerator 1. Applying the same argument to 1-x forces every x=1/2, contradicting g=1/4. Consequently at most one coordinate can be an exact tie. For exactly reflection-symmetric samples uniqueness implies a=b, so neither can tie. Lean: `beta_not_both_rational` and `symmetric_no_tie_baker` in [BetaSym.lean](verify/lean/CrMle/BetaSym.lean).
 
 **What remains.** If only a=q is rational, then both b and q+b are irrational. Gauss's rational formula does not apply to those two arguments. Euler's constant cancels from the differences. A conjecture about γ alone supplies no argument here.
 
