@@ -47,9 +47,9 @@ Both m and g are algebraic, and m is rational. A binary rounding boundary is dya
 
 **Sufficient hypothesis G.** Let B be the algebraic linear span of logarithms of nonzero algebraic numbers, allowing iπ. Assume γ is not in Q + B. This is a hypothesis, not a consequence of irrationality or transcendence alone. For comparison see [Murty and Pathak on Baker periods](https://mast.queensu.ca/~murty/Okada-space.pdf). Excluding B alone is a different condition because recurrence contributes a rational shift.
 
-If a were rational, Gauss's formula and the score equation would imply γ belongs to R(a)+B, impossible under G. Hence all three exact estimates are irrational and none can tie.
+If a were rational, Gauss's formula and the score equation would imply γ belongs to R(a)+B, impossible under G. Hence all three exact estimates are irrational and none can tie. Lean: `gamma_no_tie` in [GammaTie.lean](verify/lean/CrMle/GammaTie.lean), with G as a premise.
 
-There is a curious converse restriction. Any rational shape would imply that γ is transcendental. Indeed R(a) is either zero or at least one, while 0 < γ < 1. Thus γ-R(a) would be a nonzero Baker linear form and therefore transcendental. In particular even the hypothetical algebraicity of γ would suffice to rule out ties. We make no claim that γ is algebraic.
+There is a curious converse restriction. Any rational shape would imply that γ is transcendental. Indeed R(a) is either zero or at least one, while 0 < γ < 1. Thus γ-R(a) would be a nonzero Baker linear form and therefore transcendental. In particular even the hypothetical algebraicity of γ would suffice to rule out ties. We make no claim that γ is algebraic. Lean: `gamma_transcendental`, from Baker's theorem as a premise.
 
 ## Beta
 

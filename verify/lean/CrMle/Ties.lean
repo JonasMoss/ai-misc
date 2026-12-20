@@ -21,8 +21,7 @@ from Baker's theorem. What is proved:
   not both rational.
 * `beta_no_tie` (M11): under hypothesis B, no Beta shape equals a rounding boundary.
 
-Hypothesis G (M9) concerns Euler's constant through Gauss's formula and is not stated here.
-The termination argument (M12) is not formalized.
+Hypothesis G and M9 are in `CrMle.GammaTie`, the termination argument (M12) in `CrMle.Strict`.
 -/
 
 open Real Set Filter Topology Finset

@@ -13,7 +13,7 @@ exact as `p → ∞`, and no midpoint is the estimate.
   returns the round-to-nearest-even word.
 * `residual_terminates`: oracles that read the sign of converging enclosures of a strictly
   decreasing residual qualify. `gamma_shape`, `gamma_rate`, `gamma_scale` apply it to the
-  Gamma searches. Their no-tie premise is claim M9 (hypothesis G), which is not in Lean.
+  Gamma searches. Their no-tie premise is claim M9; `CrMle.GammaTie` discharges it under hypothesis G.
 * `witness_pos`, `witness_neg`: at every Beta shape other than the MLE's, an interval of
   trial points has strict common score signs.
 * `pair_terminates`, `beta_alpha`, `beta_beta`: the Beta searches, whose oracle answers when

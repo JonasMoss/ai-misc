@@ -13,3 +13,4 @@ import CrMle.GammaCheck
 import CrMle.Gauss
 import CrMle.Baker
 import CrMle.Strict
+import CrMle.GammaTie
