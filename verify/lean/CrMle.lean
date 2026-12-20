@@ -10,3 +10,4 @@ import CrMle.Fallback
 import CrMle.Ties
 import CrMle.BetaSep
 import CrMle.GammaCheck
+import CrMle.Strict
