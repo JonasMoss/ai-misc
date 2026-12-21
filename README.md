@@ -1,94 +1,54 @@
 # CR-MLE
 
-Experiments in correctly rounded maximum likelihood estimation for the Gamma and Beta distributions, from binary16, binary32 and binary64 data. Each output is the exact MLE of the stored data, rounded separately per coordinate. A separate, smaller track rounds the Gamma shape for a supplied statistic and covers every possible input.
+Maximum likelihood for the Gamma and Beta distributions, correctly rounded: each estimate is the exact MLE of your data, rounded to the nearest floating-point number. A proof of concept, not a package.
 
-Start with [CLAIMS.md](CLAIMS.md). It defines the contracts (supplied statistic or raw data, nearest or faithful) and lists every claim with its scope and evidence.
+> Your estimate should be a function of your data, not of your software.
 
-## Layout
+## Why
 
-The product is three C libraries. Everything that checks or measures them is under verify/.
+The MLE of a dataset is a definite real number. Software returns an approximation of it, and the approximation depends on the algorithm: its starting value, its stopping rule, the order of its arithmetic. Two sound programs can disagree in the last digits, and neither can tell you whether its own last digit is right.
 
-| Library | Header | Contents | Needs |
-| --- | --- | --- | --- |
-| cr_shape | [cr_shape.h](include/cr_shape.h) | Gamma shape for a supplied gap, binary32 and binary16 | Nothing |
-| cr_gamma | [cr_gamma.h](include/cr_gamma.h) | Gamma MLE from raw data, any of 16/32/64 bits in and out | MPFR, GMP |
-| cr_beta | [cr_beta.h](include/cr_beta.h) | Beta MLE from raw data, the same nine format pairs | MPFR, GMP |
+Correct rounding removes that freedom. Exactly one floating-point number is nearest to the true MLE, and that is the answer, so any correct implementation on any machine returns the same bits. IEEE 754 already requires this for + − × ÷ and √, and newer math libraries do it for exp, log and sin. This repository shows that a whole statistical fit can be done the same way, and cheaply.
 
-| Path | Contents |
-| --- | --- |
-| [src/common](src/common) | IEEE formats, the rounding-cell search, grouping, logarithm and digamma kernels |
-| [src/shape](src/shape), [src/gamma](src/gamma), [src/beta](src/beta) | One directory per library |
-| [verify/reference](verify/reference/README.md) | Python Arb references and the binary32 shape scan |
-| [verify/tests](verify/tests) | Tests, the ctypes binding [cr.py](verify/tests/cr.py) and C test harnesses |
-| [verify/bench](verify/bench) | Benchmarks and the classical Newton baselines |
-| [verify/results](verify/results) | Archived scan results, the binary16 shape table and measurements |
-| [verify/lean](verify/lean/README.md) | Lean 4 and Mathlib: the rounding layer, the search, the Gamma and Beta models, filter truncation bounds, fallback separations, the tie results and strict-search termination (Baker, G and B as premises), and the Gamma prototype with an arithmetic certificate |
+## How good is the usual method?
 
-| Document | Contents |
-| --- | --- |
-| [CLAIMS.md](CLAIMS.md) | Vocabulary, claims register, hypotheses, what is not claimed |
-| [GAMMA.md](GAMMA.md) | Model and sign tests, the interval reference, the native fit and its budgets |
-| [BETA.md](BETA.md) | Model, rectangle certificate, coordinate fallback, the native fit and its budgets |
-| [FORMATS.md](FORMATS.md) | Formats, exact boundaries, the shared search, grouping, precision budgets, test builds |
-| [SHAPE.md](SHAPE.md) | Separate track: the Gamma shape for a supplied gap |
-| [ROUNDING.md](ROUNDING.md) | Exact ties, hypotheses G and B, termination of the strict search |
-| [BENCH.md](BENCH.md) | Timings |
-| [ROADMAP.md](ROADMAP.md) | Cleanup, precision stages, open questions |
+Good, mostly. We translated the Gamma and Beta fits of the R package [univariateML](https://cran.r-project.org/package=univariateML) to C, fixed one bug, tightened its tolerance, and compared it with the exact answer in single precision:
+
+- On 517 ordinary samples, Newton's method was wrong once, by one float step.
+- On 200 nearly constant samples (values between 1 and 1.0002), the Gamma fit was wrong 196 times, some by hundreds of thousands of steps. The textbook statistic log(mean x) − mean(log x) loses almost every digit there.
+- The correctly rounded fits were right every time.
+
+The difference is not that Newton's method is bad. It is that this method is guaranteed, and reports when it is.
+
+## Speed
+
+Time per fit on one core of an Intel i7-12700, single-precision data and estimates:
+
+| n | Gamma, univariateML | Gamma, this | Beta, univariateML | Beta, this |
+| ---: | ---: | ---: | ---: | ---: |
+| 10 | 0.19 µs | 0.44 µs | 1.2 µs | 0.64 µs |
+| 1,000 | 3.9 µs | 6.1 µs | 8.2 µs | 7.1 µs |
+| 1,000,000 | 3.8 ms | 5.8 ms | 7.6 ms | 6.8 ms |
+
+The trick is that the MLE is never computed to many digits. Rounding only needs to know which side of each rounding boundary the MLE lies on, and ordinary double precision settles that almost every time. High-precision arithmetic ([MPFR](https://www.mpfr.org)) is called only when the MLE sits extremely close to a boundary, and then a fit can take a few milliseconds. Double-precision estimates always go through MPFR and are several hundred times slower. At large n both methods spend most of their time on logarithms of the data, so the comparison there is partly between log implementations. Details: [BENCH.md](BENCH.md).
+
+## What is guaranteed
+
+- Every estimate is within one float step of the exact MLE, and each fit reports whether it is certified to be the nearest. In every test so far it was, including 131,619 estimates checked against a reference that shares no code with this one.
+- The mathematics is proved in [Lean](verify/lean/README.md): existence and uniqueness of the MLE, the side-of-the-boundary tests and the rounding logic. The C code is not proved; its error bounds are hand analysis, backed by tests.
+- Gamma and Beta only. Half, single and double precision data and estimates. Tested only on Windows x64.
+
+Every claim, with its exact scope and evidence, is in [CLAIMS.md](CLAIMS.md). Building and testing: [BUILD.md](BUILD.md).
 
 ## Try it
 
-After the build below, from the repository root:
+After the [build](BUILD.md#build):
 
     python verify/tests/cr.py gamma 32 32 1 4
     python verify/tests/cr.py beta 32 32 0.125 0.25 0.5 0.75
-    python verify/tests/cr.py gamma 16 64 1 4
-    python verify/reference/gamma32.py 0x3f800000
 
-cr.py converts decimal text to the input format first; pass `--hex` with exact encodings to avoid that step. The last command rounds the Gamma shape for the supplied gap d = 1 (encoding 0x3f800000); the result is 0x3f1d9521.
-
-## Build
-
-Only Windows x64 with Python 3.13, Zig 0.14.1 and the MPFR and GMP files shipped in gmpy2 2.3.2 was tested. In PowerShell from the repository root:
-
-    python -m pip install -r requirements.txt
-    python -m pip install --target build/mpdev gmpy2==2.3.2
-    ./build.ps1
-    ./build.ps1 -Test
-
-Pass `-Zig` with the compiler path if zig is not on PATH, and `-MP` if MPFR is not in build/mpdev. The script writes build/cr_shape.dll, cr_gamma.dll, cr_gamma_avx2.dll, cr_beta.dll and cr_beta_avx2.dll and copies the runtime DLLs beside them; keep them together. `-Test` adds test-only variants and harnesses, described in [FORMATS](FORMATS.md#test-builds); do not use those for fits. Binaries are not tracked. Do not compile with fast math or floating-point contraction.
-
-An untested Unix build of one library with MPFR and GMP development headers is
-
-    cc -std=c11 -O2 -ffp-contract=off -Iinclude -fPIC -shared src/gamma/gamma.c -lmpfr -lgmp -o libcr_gamma.so
-
-## Tests
-
-Python references, using python-flint:
-
-    python verify/reference/test32.py
-    python verify/reference/test_fit.py
-    python verify/reference/test_strict.py
-    python verify/reference/test_table16.py
-    python verify/results/verify.py
-
-The verifier uses only the standard library. It audits range coverage and counts of the archived binary32 scan and does not repeat the scan.
-
-Native libraries, after `./build.ps1 -Test`:
-
-    python verify/tests/test_c.py
-    python verify/tests/test_shape16.py
-    python verify/tests/test_fit_c.py
-    python verify/tests/test_fast.py
-    python verify/tests/test_avx2.py
-    python verify/tests/test_beta_c.py
-    python verify/tests/test_beta_fast.py
-    python verify/tests/test_beta_profile.py
-    python verify/tests/test_mixed.py
-    python verify/tests/test_predict64.py
-    python verify/tests/test_independent.py
-
-The last one compares the binary32 fits with a Decimal reference that shares no code with MPFR or Arb. `python verify/tests/exhaust.py` repeats the full sweep of the binary32 shape function on eight idle-priority threads and writes build/report.json; compare it with [the saved report](verify/results/gamma32-final.json). With elan installed, `lake build` in verify/lean checks the Lean proofs (see its [README](verify/lean/README.md)), and `python verify/lean/gamma/test_gamma.py` runs the Lean prototype. Benchmark commands are in [BENCH.md](BENCH.md).
+The first fits a Gamma to the sample {1, 4} and prints the shape, rate and scale as single-precision numbers (shape 2.3941667, rate 0.95766664, scale 1.0442047), each marked nearest.
 
 ## License
 
-Public domain under [CC0 1.0](LICENSE): to the extent possible under law, the authors waive all copyright and related rights. CC0 does not license patents.
+Public domain under [CC0 1.0](LICENSE).
