@@ -12,7 +12,7 @@ The Gamma and Beta MLEs are unique real numbers for any sample with at least two
 
 Exactness sounds like it needs high-precision arithmetic, but it mostly doesn't. To round correctly you only need to know which side of each rounding boundary the MLE lies on, and plain double precision settles that almost every time. High precision is needed only when the MLE sits extremely close to a boundary.
 
-**Time per fit.** Intel i7-12700 (1-core), single-precision data and estimates, against the Newton fits of [univariateML](https://github.com/JonasMoss/univariateML) 1.5.0 translated to C:
+**Time per fit.** Intel i7-12700 (1-core), single-precision data and estimates, against the Newton fits of [univariateML](https://github.com/JonasMoss/univariateML/tree/v1.5.0) 1.5.0 translated to C:
 
 | n | Gamma, univariateML | Gamma, this | Beta, univariateML | Beta, this |
 | ---: | ---: | ---: | ---: | ---: |
