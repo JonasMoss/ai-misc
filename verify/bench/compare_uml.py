@@ -1,4 +1,5 @@
-"""univariateML 1.5.0 translated to C against the certified fits: paired
+"""univariateML 1.5.0 translated to C (with the Beta return fixed and the
+tolerance tightened, see univariateml.c) against the certified fits: paired
 timings and accuracy against the Arb references, binary32 to binary32.
 Build the baseline with verify/bench/build_univariateml.ps1 first."""
 import ctypes as c, json, random, statistics, sys, time

@@ -1,8 +1,11 @@
 /* Bare-bones C translations of mlgamma_ and mlbeta_ from the R package
    univariateML 1.5.0 (CRAN), binary32 data in, binary32 estimates out.
-   Kept deliberately literal: the same formulas, starting values, tolerance
-   (.Machine$double.eps^0.25 = 2^-13) and iteration limit, cancellation
-   included. Differences from R: sums accumulate in double, where R's sum and
+   Kept literal: the same formulas, starting values and iteration limit,
+   cancellation included. Two deliberate changes make the baseline stronger:
+   the tolerance is sqrt(.Machine$double.eps) = 2^-26 instead of
+   .Machine$double.eps^0.25 = 2^-13, and mlbeta_ returns the shapes at the
+   final Newton iterate. The package breaks out of its loop before b <- b0
+   and returns the previous iterate, off in about the fourth digit. Differences from R: sums accumulate in double, where R's sum and
    mean accumulate in long double and mean adds a correction pass; digamma and
    trigamma are the recurrence-plus-asymptotic versions below, not R's dpsifn.
    An R error (NaN in the Newton step or in a comparison) becomes
@@ -12,7 +15,7 @@
 #include <math.h>
 
 #define PI 3.14159265358979323846
-#define RELTOL 0x1p-13
+#define RELTOL 0x1p-26
 #define ITERLIM 100
 
 /* digamma and trigamma to about double precision: reflect negative
@@ -82,7 +85,7 @@ CR_API int uml_gamma_fit(const void *data, size_t n, unsigned ib, unsigned ob, c
 }
 
 /* mlbeta_: Newton in b = log(shape2), shape1 from three Newton steps that
-   invert digamma. Returns the shape pair of the last evaluated b. */
+   invert digamma. Returns the shape pair at the final iterate b0. */
 CR_API int uml_beta_fit(const void *data, size_t n, unsigned ib, unsigned ob, cr_result *out) {
     const float *x = data;
     if (ib != 32 || ob != 32 || !x || !n || !out) return CR_INVALID;
@@ -111,8 +114,16 @@ CR_API int uml_beta_fit(const void *data, size_t n, unsigned ib, unsigned ob, cr
         double b0 = b - f / df;
         double rel = fabs((b0 - b) / b0);
         if (isnan(rel)) return CR_UNRESOLVED;
-        if (rel < RELTOL) break;
         b = b0;
+        if (rel < RELTOL) {
+            exp_b = exp(b);
+            double y = s + digamma(exp_b) - r;
+            a = 1 / log(1 + exp(-y));
+            a = a + (y - digamma(a)) / trigamma(a);
+            a = a + (y - digamma(a)) / trigamma(a);
+            a = a + (y - digamma(a)) / trigamma(a);
+            break;
+        }
     }
     return store(out, a, exp_b, 0, 0);
 }
