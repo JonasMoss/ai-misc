@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+vendor/
+verify/reference/checkpoints/
+verify/reference/workers.txt
+verify/reference/status.json
+verify/reference/scan-*.jsonl
+!verify/reference/scan-3f800000-3f900000.jsonl
+.lake/
+Result.lean
+*.log
+build/
