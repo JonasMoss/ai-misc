@@ -1,6 +1,6 @@
 # Measurements
 
-Timings on one machine: Windows x64, Core i7-12700, one thread, Zig 0.14.1 builds as in the [README](README.md#build). They carry no correctness claims. Where outputs were compared, that is said. Other desktop programs were running; one run made while another process was busy read up to 2.5 times slower and was discarded. Expect run-to-run variation of tens of percent on the smallest and the slowest rows.
+Timings on one machine: Windows x64, Core i7-12700, one thread, Zig 0.14.1 builds as in [BUILD](BUILD.md#build). They carry no correctness claims. Where outputs were compared, that is said. Other desktop programs were running; one run made while another process was busy read up to 2.5 times slower and was discarded. Expect run-to-run variation of tens of percent on the smallest and the slowest rows.
 
 ## Gamma shape function
 
@@ -125,6 +125,36 @@ All ten stable errors were one binary32 step in the rate.
 | 1,000,000 | 7.14 ms | 6.47 ms | 3.23 ms |
 
 All three matched Arb on 120 ordinary Beta samples. On 78 stress fixtures Newton failed 37 times and returned no wrong answer; both certified builds matched all 78.
+
+### univariateML
+
+[univariateml.c](verify/bench/univariateml.c) is a bare-bones C translation of `mlgamma_` and `mlbeta_` from the R package univariateML 1.5.0: the same starting values, Newton iterations and iteration limit, with recurrence-and-asymptotic digamma and trigamma. Two deliberate changes make it stronger than the package. `mlbeta_` breaks out of its loop before updating its iterate and returns the previous one, off in about the fourth digit; the translation returns the final iterate. Both fits use the tolerance sqrt(.Machine$double.eps) instead of its fourth root. Before those changes the translation matched R bit for bit on 750 of 753 samples. Build with `verify/bench/build_univariateml.ps1`, run `python verify/bench/compare_uml.py`. [Raw results](verify/results/univariateml.json).
+
+Medians of twelve rotating batches on one fixed sample per size, Gamma(2.5, rate 0.8) and Beta(2, 5) as in the raw-fit tables. All three returned the same words on these samples.
+
+| n | Gamma, univariateML | Gamma | Gamma AVX2 | Beta, univariateML | Beta | Beta AVX2 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 108 ns | 387 ns | 426 ns | 865 ns | 498 ns | 472 ns |
+| 10 | 187 ns | 443 ns | 434 ns | 1.24 µs | 642 ns | 628 ns |
+| 100 | 479 ns | 1 µs | 662 ns | 1.99 µs | 1.3 µs | 928 ns |
+| 1,000 | 3.88 µs | 6.13 µs | 2.45 µs | 8.25 µs | 7.13 µs | 3.75 µs |
+| 10,000 | 40.7 µs | 61 µs | 21.2 µs | 72.2 µs | 66.4 µs | 32.6 µs |
+| 100,000 | 384 µs | 574 µs | 198 µs | 733 µs | 674 µs | 325 µs |
+| 1,000,000 | 3.79 ms | 5.82 ms | 2.05 ms | 7.62 ms | 6.81 ms | 3.48 ms |
+
+Accuracy against the Arb references. The Gamma groups are those of the Gamma comparison above. Assorted shapes cycles through (0.5, 0.5), (0.05, 3), (30, 2) and (200, 300); the stress fixtures are those of the Beta comparison above.
+
+| Data | Samples | univariateML failed / wrong | Certified failed / wrong |
+| --- | ---: | ---: | ---: |
+| Gamma, shapes 0.5 to 100 | 200 | 0 / 1 | 0 / 0 |
+| Gamma, wide | 200 | 2 / 0 | 0 / 0 |
+| Gamma, tight | 200 | 0 / 196 | 0 / 0 |
+| Gamma, adjacent | 200 | 150 / 50 | 0 / 0 |
+| Beta(2, 5) | 120 | 0 / 0 | 0 / 0 |
+| Beta, assorted shapes | 197 | 0 / 0 | 0 / 0 |
+| Beta stress fixtures | 78 | 26 / 5 | 0 / 0 |
+
+The tight Gamma errors reach 388,973 binary32 steps. They come from the log gap log(mean x) - mean(log x), which cancels on nearly constant data; a tighter tolerance cannot recover them.
 
 ## History
 
