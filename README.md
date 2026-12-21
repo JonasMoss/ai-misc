@@ -18,6 +18,8 @@ Good, mostly. We translated the Gamma and Beta fits of the R package [univariate
 - On 200 nearly constant samples (values between 1 and 1.0002), the Gamma fit was wrong 196 times, some by hundreds of thousands of steps. The textbook statistic log(mean x) − mean(log x) loses almost every digit there.
 - The correctly rounded fits were right every time.
 
+A careful Newton fit is the good case. The general-purpose route in R is much rougher. On the same 200 ordinary Gamma samples, `MASS::fitdistr` missed the single-precision answer every time: its median relative error was about 10⁻⁵, roughly five correct digits, and one estimate in ten was off by more than 7%. On samples of two observations it can return half the MLE, because it starts at the method-of-moments estimate and the optimizer stops before moving. Plain `nlm` on the log-likelihood does a little better, at five to six digits.
+
 The difference is not that Newton's method is bad. It is that this method is guaranteed, and reports when it is.
 
 ## Speed

@@ -156,6 +156,21 @@ Accuracy against the Arb references. The Gamma groups are those of the Gamma com
 
 The tight Gamma errors reach 388,973 binary32 steps. They come from the log gap log(mean x) - mean(log x), which cancels on nearly constant data; a tighter tolerance cannot recover them.
 
+### MASS::fitdistr and nlm
+
+`python verify/bench/compare_fitdistr.py <Rscript>` runs [fitdistr.R](verify/bench/fitdistr.R) on the ordinary samples above (R 4.5.2, MASS 7.3.65): `MASS::fitdistr` with its own Gamma start, and `stats::nlm` on the negative log-likelihood from the same start. Beta needs a start in both and gets the method of moments. [Raw results](verify/results/fitdistr.json). Relative errors are of the double estimates against the exact MLE rounded to binary32, over both parameters.
+
+| Fit | Data | Samples | Failed | Binary32 wrong | Median relative error | 90th percentile | Maximum |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| fitdistr | Gamma, shapes 0.5 to 100 | 200 | 0 | 200 | 1.2e-5 | 0.073 | 0.50 |
+| fitdistr | Beta(2, 5) | 120 | 0 | 119 | 1.7e-6 | 1.1e-3 | 6.1e-3 |
+| fitdistr | Beta, assorted shapes | 197 | 8 | 189 | 7.9e-4 | 4.7e-3 | 4.3 |
+| nlm | Gamma, shapes 0.5 to 100 | 200 | 0 | 197 | 6.2e-6 | 6.4e-4 | 0.50 |
+| nlm | Beta(2, 5) | 120 | 0 | 102 | 3.0e-6 | 6.8e-6 | 3.0e-5 |
+| nlm | Beta, assorted shapes | 197 | 0 | 188 | 4.1e-6 | 2.7e-4 | 4.3 |
+
+The Gamma errors of 0.50 are samples of two observations: both fits return the start, m²/var(x) with the n - 1 variance, which is about half the MLE. The Beta errors above 1 are Beta(0.05, 3) samples reaching down to 1e-35, where the likelihood is nearly flat in the second shape.
+
 ## History
 
 Before the restructure the binary32 fits were separate libraries, and earlier still every fit went through MPFR: 3.1 s for Gamma and 14 s for Beta at n = 1,000,000. Those measurements and the binary16 table timings are in the files removed from verify/results after commit eb37057.
