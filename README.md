@@ -20,11 +20,11 @@ Exactness sounds like it needs high-precision arithmetic, but it mostly doesn't.
 | 1,000 | 3.9 µs | 6.1 µs | 8.2 µs | 7.1 µs |
 | 1,000,000 | 3.8 ms | 5.8 ms | 7.6 ms | 6.8 ms |
 
-The univariateML fits are bespoke profile likelihood implementations. In contrast, `MASS::fitdistr` gets about five correct digits on ordinary Gamma samples, and on samples of two it can return half the MLE, and similar for `stats::nlm`.
+The univariateML fits are bespoke profile likelihood implementations. In contrast, `MASS::fitdistr` gets about five correct digits on ordinary Gamma samples and can return half the MLE on samples of two; `stats::nlm` does about as badly.
 
 ## Details
 
-- Every estimate is within one float step of the exact MLE. Each fit reports whether it is certified to be the nearest. In every test it was, including 131,619 estimates checked against an independent reference.
+- Every estimate is within one float step of the exact MLE. Each fit reports whether it is certified to be the nearest. In every test of the shipped libraries it was, including 131,619 estimates checked against an independent reference.
 - The mathematics is proved in [🤖 Lean](verify/lean/README.md): existence and uniqueness of the MLE, the side-of-the-boundary tests and the rounding logic. The C code is not formally proved, with error bounds from hand analysis, backed by tests.
 - Half, single and double precision data and estimates. Tested on Windows x64.
 
